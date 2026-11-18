@@ -3,14 +3,11 @@
 **Project ID:** CS-050  
 **Problem Statement:** PS-081 — Rooftop Solar Net-Metering and Subsidy Settlement Engine  
 **Organization:** 10 SECONDS – Placement Training Team  
-**Team Composition (2 Members):**
-1. **Dinesh Babu R S** – `2460360` (`dinesh.babu@btech.christuniversity.in`)
-2. **Edwin Sam Liju** – `2460362` (`edwin.sam@btech.christuniversity.in`)
+**Team Composition (Strictly 2 Contributors):**
+1. **Dinesh Babu R S** – `2460360` (`dinesh.babu@btech.christuniversity.in`, SSH alias `github-dinesh`, workspace `CS050-Dinesh`) — `shared/`, `modules/module_1_metering_billing/`, `application/`, Design Document, End-to-End Integration
+2. **Edwin Sam Liju** – `2460362` (`edwin.sam@btech.christuniversity.in`, SSH alias `github-edwin`, workspace `CS050-Edwin`) — `modules/module_2_settlement_subsidy/`, `tests/validation/`, Business-Rule & Edge-Case Validation, Report Verification
 
-> [!IMPORTANT]
-> **Official Team Notice:** Evan Devanand P A (`2460365`) has been officially removed from Team CS-050. No modules, responsibilities, documentation deliverables, tests, or git commits are assigned to him.
-
-**Phase Status:** Reconciled to Implemented Two-Module Architecture (`M1`–`M6` Complete; Official `10 SECONDS` Sample Dataset Pending per `B-02`)  
+**Phase Status:** Reconciled to Completed Two-Module Architecture (Weeks 1–4: Nov 13 – Dec 10, 2026; `112/112` Tests Passing)  
 **Primary Source of Truth:** Official PS-081 Assignment Brief (`Capstone Project Assignment – Team CS-050 – PS-081_ Rooftop Solar Net-Metering and Subsidy Settlement Engine.pdf`)
 
 ---
@@ -129,11 +126,11 @@ To guarantee strict accountability for the **10 SECONDS** individual viva and cl
 
 | Package | Owner | Consolidated Logical Scopes (from earlier docs) | Official Business Rules Owned | Depends On |
 |---|---|---|---|---|
-| **`shared/`** | Shared (Lead Design: Dinesh, Co-Signoff: Edwin) | `models` (plus shared enums, `Decimal` precision, interfaces, exceptions, official constants) | Reference definitions only (`BR-01`..`BR-11` brief constants) | Python Stdlib (`decimal`, `dataclasses`, `datetime`, `enum`, `typing`, `calendar`) |
+| **`shared/`** | **Dinesh Babu R S (2460360)** | `models` (plus shared enums, `Decimal` precision, interfaces, exceptions, official constants) | Reference definitions & contracts (`BR-01`..`BR-12`) | Python Stdlib (`decimal`, `dataclasses`, `datetime`, `enum`, `typing`, `calendar`) |
 | **`modules/module_1_metering_billing/`** | **Dinesh Babu R S (2460360)** | `consumer_installation`, `meter_reading`, `net_metering`, `billing` | `BR-01`, `BR-02`, `BR-03`, `BR-04`, `BR-05`, `BR-07`, `BR-10` | `shared/` ONLY |
-| **`modules/module_2_settlement_subsidy/`** | **Edwin Sam Liju (2460362)** | `annual_settlement`, `subsidy`, `payment`, module-level settlement/subsidy records | `BR-06`, `BR-08`, `BR-09`, `BR-11`, `BR-12` (credit carry-forward) | `shared/` ONLY |
-| **`application/`** | Shared (Dinesh & Edwin) | Command parser, workflow orchestrator, `ledger_reporting` unified assembly & printing | No domain math; coordinates workflow & renders required outputs | `shared/`, `module_1_metering_billing`, `module_2_settlement_subsidy` |
-| **`tests/`** | Owner writes own module unit tests; both co-own integration tests | Independent unit test suites (`module_1/`, `module_2/`, `shared/`) + `integration/` | Full coverage of `BR-01`..`BR-11` + all edge cases & sample ledgers | `pytest`, relevant target module |
+| **`modules/module_2_settlement_subsidy/`** | **Edwin Sam Liju (2460362)** | `annual_settlement`, `subsidy`, `payment`, module-level settlement/subsidy records & reports | `BR-06`, `BR-08`, `BR-09`, `BR-11`, `BR-12` (credit carry-forward) | `shared/` ONLY |
+| **`application/`** | **Dinesh Babu R S (2460360)** (Verified by Edwin) | Command parser, workflow orchestrator, `ledger_reporting` unified assembly & CLI entry point | Orchestrates workflow & exports reports (zero domain math) | `shared/`, `module_1_metering_billing`, `module_2_settlement_subsidy` |
+| **`tests/validation/`** | **Edwin Sam Liju (2460362)** | Business-rule (`BR-01`–`BR-11`), 8 mandatory edge cases & 15-consumer/180-reading batch validation | Independent `Decimal` & report verification | `pytest`, all engine layers |
 
 ---
 
@@ -241,3 +238,11 @@ See the full register in [integration-contract.md](file:///c:/Users/rsddi/Deskto
 - **Exact Ledger Columns & Command Format (`UQ-01`, `UQ-15`):** Waiting on Week 2 sample dataset to finalize exact CLI/command grammar and output formatting in `application/`.
 - **Non-Solar Consumer Export Handling (`UQ-14`):** If a non-solar consumer accidentally has `export_kwh > 0` in input readings, should `module_1` reject the reading or zero it out?
 - **April 1 Bank Reset Mechanics (`BR-06`):** Module 1 enforces `opening_bank_kwh = 0` when crossing from March (`month == 3`) to April (`month == 4`), while Module 2 emits `bank_reset_confirmed = True` on settling March's closing balance; both modules must agree on financial-year tag consistency when inputs span partial years.
+
+---
+
+## 7. Final Documentation & 5-Minute Demo Video
+
+- **Consolidated Design Document:** [docs/design-document.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/design-document.md) & `docs/design-document.pdf`
+- **Weekly Progress Logs (Nov 13 – Dec 10, 2026):** `docs/weekly-logs/week-1-log.md` .. `week-4-log.md`
+- **5-Minute Demo Video Link:** *[5-Minute Demo Video Link Placeholder — Update Upon Video Upload]* (Script: [docs/demo-video-script.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/demo-video-script.md))

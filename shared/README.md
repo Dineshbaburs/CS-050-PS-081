@@ -1,7 +1,7 @@
 # `shared/` — Shared Foundation & Contract Package (`CS-050 · PS-081`)
 
 **Milestone:** `M1 — Shared Foundation & Interface Implementation`  
-**Owners:** Shared (`Dinesh Babu R S – 2460360` & `Edwin Sam Liju – 2460362`; Evan Devanand P A removed)
+**Owners:** Dinesh Babu R S – `2460360` (Lead Architect) & Edwin Sam Liju – `2460362` (Module 2 Reviewer)
 
 The `shared/` package is the single source of truth used by both **Module 1 (`modules/module_1_metering_billing/`)** and **Module 2 (`modules/module_2_settlement_subsidy/`)**, as well as `application/main.py`. It contains **zero billing, net-metering, settlement, or subsidy calculation formulas** — strictly shared models, identifiers, date/period utilities, `Decimal` precision helpers, common validators, structured exceptions, interface Protocols, and externalized configuration.
 
