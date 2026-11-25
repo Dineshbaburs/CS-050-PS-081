@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -117,12 +118,35 @@ def _require_key(row: Mapping[str, Any], *keys: str, label: str) -> Any:
     )
 
 
+def _require_str_field(row: Mapping[str, Any], *keys: str, label: str) -> str:
+    val = _require_key(row, *keys, label=label)
+    if not isinstance(val, str):
+        raise ValidationError(
+            f"Field '{keys[0]}' in {label} must be a string, got {type(val).__name__}.",
+            code="INVALID_STRING_TYPE",
+            details={"field": keys[0], "label": label},
+        )
+    return val
+
+
+def _optional_str_field(value: Any, field_name: str, label: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValidationError(
+            f"Field '{field_name}' in {label} must be a string, got {type(value).__name__}.",
+            code="INVALID_STRING_TYPE",
+            details={"field": field_name, "label": label},
+        )
+    return value
+
+
 def _parse_int_field(value: Any, field_name: str) -> int:
     if isinstance(value, bool):
         raise ValidationError(f"Field '{field_name}' must be integer, got bool.", code="INVALID_INT")
     if isinstance(value, int):
         return value
-    if isinstance(value, str) and value.strip().lstrip("+-").isdigit():
+    if isinstance(value, str) and re.fullmatch(r"[+-]?\d+", value.strip()):
         return int(value.strip())
     raise ValidationError(f"Field '{field_name}' must be an integer, got {value!r}.", code="INVALID_INT")
 
@@ -171,12 +195,12 @@ def _parse_json_mapping(data: Mapping[str, Any]) -> ParsedBatchInput:
         try:
             if not isinstance(row, Mapping):
                 raise ValidationError("Consumer entry must be an object.", code="INVALID_ROW_TYPE")
-            cid = str(_require_key(row, "consumer_id", label=ref))
+            cid = _require_str_field(row, "consumer_id", label=ref)
             ref = cid
             consumers.append(
                 ConsumerRegistrationInput(
                     consumer_id=cid,
-                    consumer_name=str(_require_key(row, "consumer_name", label=ref)),
+                    consumer_name=_require_str_field(row, "consumer_name", label=ref),
                     category=_parse_category(_require_key(row, "category", label=ref)),
                     sanctioned_load_kw=to_decimal(
                         _require_key(row, "sanctioned_load_kw", label=ref),
@@ -196,12 +220,12 @@ def _parse_json_mapping(data: Mapping[str, Any]) -> ParsedBatchInput:
         try:
             if not isinstance(row, Mapping):
                 raise ValidationError("Installation entry must be an object.", code="INVALID_ROW_TYPE")
-            iid = str(_require_key(row, "installation_id", label=ref))
+            iid = _require_str_field(row, "installation_id", label=ref)
             ref = iid
             installations.append(
                 SolarInstallationInput(
                     installation_id=iid,
-                    consumer_id=str(_require_key(row, "consumer_id", label=ref)),
+                    consumer_id=_require_str_field(row, "consumer_id", label=ref),
                     capacity_kwp=to_decimal(
                         _require_key(row, "capacity_kwp", label=ref),
                         "capacity_kwp",
@@ -224,13 +248,13 @@ def _parse_json_mapping(data: Mapping[str, Any]) -> ParsedBatchInput:
         try:
             if not isinstance(row, Mapping):
                 raise ValidationError("Reading entry must be an object.", code="INVALID_ROW_TYPE")
-            cid = str(_require_key(row, "consumer_id", label=ref))
+            cid = _require_str_field(row, "consumer_id", label=ref)
             yr = _parse_int_field(_require_key(row, "billing_year", "year", label=ref), "billing_year")
             mo = _parse_int_field(_require_key(row, "billing_month", "month", label=ref), "billing_month")
             ref = f"{cid}:{yr:04d}-{mo:02d}"
             raw_rdate = row.get("reading_date")
             raw_bdate = row.get("bill_date")
-            raw_rid = row.get("reading_id")
+            raw_rid = _optional_str_field(row.get("reading_id"), "reading_id", ref)
             readings.append(
                 MonthlyReadingInput(
                     consumer_id=cid,
@@ -240,7 +264,7 @@ def _parse_json_mapping(data: Mapping[str, Any]) -> ParsedBatchInput:
                     export_kwh=to_decimal(_require_key(row, "export_kwh", "export", label=ref), "export_kwh"),
                     reading_date=None if raw_rdate is None else parse_iso_date(raw_rdate, "reading_date"),
                     bill_date=None if raw_bdate is None else parse_iso_date(raw_bdate, "bill_date"),
-                    reading_id=None if raw_rid is None else str(raw_rid),
+                    reading_id=raw_rid,
                 )
             )
         except Exception as exc:
@@ -251,11 +275,11 @@ def _parse_json_mapping(data: Mapping[str, Any]) -> ParsedBatchInput:
         try:
             if not isinstance(row, Mapping):
                 raise ValidationError("Inspection entry must be an object.", code="INVALID_ROW_TYPE")
-            iid = str(_require_key(row, "installation_id", label=ref))
+            iid = _require_str_field(row, "installation_id", label=ref)
             ref = iid
             inspections.append(
                 InspectionEventInput(
-                    consumer_id=str(_require_key(row, "consumer_id", label=ref)),
+                    consumer_id=_require_str_field(row, "consumer_id", label=ref),
                     installation_id=iid,
                     inspection_date=parse_iso_date(
                         _require_key(row, "inspection_date", label=ref),
@@ -273,10 +297,10 @@ def _parse_json_mapping(data: Mapping[str, Any]) -> ParsedBatchInput:
         try:
             if not isinstance(row, Mapping):
                 raise ValidationError("Payment entry must be an object.", code="INVALID_ROW_TYPE")
-            pid = str(_require_key(row, "payment_id", label=ref))
-            cid = str(_require_key(row, "consumer_id", label=ref))
+            pid = _require_str_field(row, "payment_id", label=ref)
+            cid = _require_str_field(row, "consumer_id", label=ref)
             ref = pid
-            bill_id_val = row.get("bill_id")
+            bill_id_val = _optional_str_field(row.get("bill_id"), "bill_id", ref)
             if bill_id_val is None and any(k in row for k in ("billing_year", "year")) and any(k in row for k in ("billing_month", "month")):
                 yr = _parse_int_field(_require_key(row, "billing_year", "year", label=ref), "billing_year")
                 mo = _parse_int_field(_require_key(row, "billing_month", "month", label=ref), "billing_month")
@@ -290,7 +314,7 @@ def _parse_json_mapping(data: Mapping[str, Any]) -> ParsedBatchInput:
                 PaymentInput(
                     payment_id=pid,
                     consumer_id=cid,
-                    bill_id=str(bill_id_val),
+                    bill_id=bill_id_val,
                     payment_date=parse_iso_date(
                         _require_key(row, "payment_date", label=ref),
                         "payment_date",
@@ -320,7 +344,7 @@ def _parse_json_mapping(data: Mapping[str, Any]) -> ParsedBatchInput:
         try:
             if not isinstance(row, Mapping):
                 raise ValidationError("Ledger query entry must be an object.", code="INVALID_ROW_TYPE")
-            cid = str(_require_key(row, "consumer_id", label=ref))
+            cid = _require_str_field(row, "consumer_id", label=ref)
             yr = _parse_int_field(_require_key(row, "billing_year", "year", label=ref), "year")
             mo = _parse_int_field(_require_key(row, "billing_month", "month", label=ref), "month")
             period = BillingPeriod(year=yr, month=mo)
@@ -445,7 +469,19 @@ def parse_command_file(path: str | Path) -> ParsedBatchInput:
             f"Input command file not found: '{file_path}'.",
             code="INPUT_FILE_NOT_FOUND",
         )
-    raw_text = file_path.read_text(encoding="utf-8")
+    if file_path.is_dir():
+        raise ValidationError(
+            f"Input path is a directory, expected a command file: '{file_path}'.",
+            code="INVALID_INPUT_PATH",
+        )
+    try:
+        raw_text = file_path.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError) as exc:
+        raise ValidationError(
+            f"Unable to read input command file '{file_path}': {exc}",
+            code="UNREADABLE_INPUT_FILE",
+        ) from exc
+
     stripped = raw_text.lstrip()
     if file_path.suffix.lower() == ".json" or stripped.startswith("{"):
         try:
