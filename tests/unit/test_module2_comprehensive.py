@@ -8,7 +8,7 @@ from decimal import Decimal
 
 import pytest
 
-from shared.config import DEFAULT_RULES_CONFIG_PATH, EngineConfig, make_bill_id if False else None  # noqa: F401
+from shared.config import DEFAULT_RULES_CONFIG_PATH, EngineConfig
 from shared.exceptions import (
     ChronologyError,
     ConfigurationError,

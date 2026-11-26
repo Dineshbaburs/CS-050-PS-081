@@ -18,7 +18,6 @@ from shared.validators import (
     validate_consumer_record,
     validate_installation_record,
     validate_inspection_linkage,
-    validate_march_bill_for_settlement,
     validate_monthly_bill_record,
     validate_payment_against_bill,
 )
@@ -47,12 +46,11 @@ def validate_incoming_march_bill(
 ) -> tuple[MonthlyBillRecord, date]:
     """Validate a March MonthlyBillRecord and resolve/check settlement_date."""
     validate_incoming_bill(bill, config)
-    validate_march_bill_for_settlement(bill)
     expected_month = config.settlement.settlement_month
-    if bill.billing_month != expected_month:
+    if bill.billing_month != expected_month or not bill.is_march_settlement_month:
         raise IntegrationContractError(
-            f"Expected settlement_month={expected_month}, got billing_month={bill.billing_month}.",
-            code="INVALID_SETTLEMENT_MONTH",
+            f"Annual settlement requires a March billing record (month {expected_month}), got {bill.billing_month}.",
+            code="NON_MARCH_SETTLEMENT_BILL",
         )
 
     month_start = date(bill.billing_year, bill.billing_month, 1)
