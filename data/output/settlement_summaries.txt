@@ -1,12 +1,51 @@
 ==============================================================
-MODULE 2 SETTLEMENT & PAYMENT SUMMARY — C301
-Annual Settlements : 1 (Credits Issued: Rs 600.00)
-Credit Ledger Rows : 3 | Active Credit Balance: Rs 0.00
-Bills Tracked      : 2
-  Gross Bills Sum  : Rs 1,035.75
-  Credit Offsets   : Rs 600.00
+MODULE 2 SETTLEMENT & PAYMENT SUMMARY — C101
+Annual Settlements : 1 (Credits Issued: Rs 1,710.00)
+Credit Ledger Rows : 15 | Active Credit Balance: Rs 0.00
+Bills Tracked      : 14
+  Gross Bills Sum  : Rs 4,119.70
+  Credit Offsets   : Rs 1,710.00
   Late Interest    : Rs 0.00
-  Total Payable    : Rs 435.75
+  Total Payable    : Rs 2,409.70
   Amount Paid      : Rs 0.00
-  Outstanding Bal. : Rs 435.75
+  Outstanding Bal. : Rs 2,409.70
+==============================================================
+
+==============================================================
+MODULE 2 SETTLEMENT & PAYMENT SUMMARY — C102
+Annual Settlements : 1 (Credits Issued: Rs 0.00)
+Credit Ledger Rows : 6 | Active Credit Balance: Rs 0.00
+Bills Tracked      : 6
+  Gross Bills Sum  : Rs 1,810.40
+  Credit Offsets   : Rs 0.00
+  Late Interest    : Rs 0.00
+  Total Payable    : Rs 1,810.40
+  Amount Paid      : Rs 0.00
+  Outstanding Bal. : Rs 1,810.40
+==============================================================
+
+==============================================================
+MODULE 2 SETTLEMENT & PAYMENT SUMMARY — C103
+Annual Settlements : 1 (Credits Issued: Rs 0.00)
+Credit Ledger Rows : 2 | Active Credit Balance: Rs 0.00
+Bills Tracked      : 2
+  Gross Bills Sum  : Rs 6,747.00
+  Credit Offsets   : Rs 0.00
+  Late Interest    : Rs 15.00
+  Total Payable    : Rs 6,762.00
+  Amount Paid      : Rs 3,150.00
+  Outstanding Bal. : Rs 3,612.00
+==============================================================
+
+==============================================================
+MODULE 2 SETTLEMENT & PAYMENT SUMMARY — C104
+Annual Settlements : 1 (Credits Issued: Rs 0.00)
+Credit Ledger Rows : 2 | Active Credit Balance: Rs 0.00
+Bills Tracked      : 2
+  Gross Bills Sum  : Rs 1,431.70
+  Credit Offsets   : Rs 0.00
+  Late Interest    : Rs 0.00
+  Total Payable    : Rs 1,431.70
+  Amount Paid      : Rs 775.80
+  Outstanding Bal. : Rs 655.90
 ==============================================================

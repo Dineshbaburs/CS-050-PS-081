@@ -74,7 +74,11 @@ class Module1MeteringBillingEngine:
         period = validate_billing_period(reading.billing_year, reading.billing_month)
         self._bills.ensure_not_billed(cid, period.year, period.month)
 
-        prepared = self._readings.prepare_reading(reading, installation=installation)
+        prepared = self._readings.prepare_reading(
+            reading,
+            installation=installation,
+            connection_date=consumer.connection_date,
+        )
         return self._finalize_month(
             consumer=consumer,
             installation=installation,
@@ -102,6 +106,7 @@ class Module1MeteringBillingEngine:
             billing_month=period.month,
             installation=installation,
             bill_date=bill_date,
+            connection_date=consumer.connection_date,
         )
         return self._finalize_month(
             consumer=consumer,
