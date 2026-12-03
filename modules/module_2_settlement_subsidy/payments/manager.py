@@ -124,12 +124,20 @@ class PaymentsManager:
         # EC-12: credit notes offset principal ONLY, never late_interest_rs.
         total_payable = self._quantize(principal_after + interest_res.late_interest_rs)
         paid = self._quantize(payment.amount_paid_rs)
+        zero = self._quantize(ZERO_CURRENCY)
+
+        if paid <= zero:
+            raise ValidationError(
+                f"Cash payment amount must be > 0, got {paid} for bill '{bill.bill_id}'.",
+                code="NON_POSITIVE_PAYMENT",
+                details={"bill_id": bill.bill_id, "amount_paid": str(paid)},
+            )
 
         if (
             existing is not None
             and existing.payment_status == PaymentStatus.OFFSET_BY_CREDIT
-            and total_payable == self._quantize(ZERO_CURRENCY)
-            and paid > self._quantize(ZERO_CURRENCY)
+            and total_payable == zero
+            and paid > zero
         ):
             raise DuplicateRecordError(
                 f"Bill '{bill.bill_id}' is already fully settled by credit note (total payable Rs 0.00).",
@@ -145,7 +153,6 @@ class PaymentsManager:
             )
 
         outstanding = self._quantize(total_payable - paid)
-        zero = self._quantize(ZERO_CURRENCY)
         if outstanding > zero:
             status = PaymentStatus.PARTIALLY_PAID if paid > zero else PaymentStatus.UNPAID
         else:
