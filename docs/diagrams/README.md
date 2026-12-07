@@ -38,9 +38,9 @@ The source Python scripts that generate these diagrams are stored in `scripts/` 
 | `02_system_architecture.png` | PNG (200 DPI) |
 | `02_system_architecture.svg` | SVG (Vector) |
 
-- **What it represents:** The Layered Modular Pipeline architecture showing all 9 modules (models, consumer_installation, meter_reading, net_metering, billing, annual_settlement, subsidy, payment, ledger_reporting), their dependencies, and data flow paths. Modules are color-coded by team member ownership (Dinesh = blue, Edwin = red).
-- **Why it is required:** Demonstrates the software design and how modules communicate via in-memory DTOs without external frameworks.
-- **Source document:** `docs/architecture.md`
+- **What it represents:** The two-module architecture showing `data/input/`, the unified `application/` orchestrator, Module 1 (`modules/module_1_metering_billing/` — `consumer/`, `installation/`, `meter_readings/`, `net_metering/`, `billing/`, `services/`, `tests/`, Dinesh Babu R S — blue), Module 2 (`modules/module_2_settlement_subsidy/` — `annual_settlement/`, `subsidy/`, `payments/`, `credits/`, `reports/`, `services/`, `tests/`, Edwin Sam Liju — red), the central `docs/integration-contract.md` immutable DTO exchange channel, the `shared/` foundation layer (models, validators, config & rates, `Decimal` precision, enums, protocols, exceptions), independent unit test suites, and `data/output/` / `tests/integration/`.
+- **Why it is required:** Demonstrates strict module independence (zero cross-module imports), clear team accountability, shared `Decimal` data contracts, and end-to-end integration without logic duplication.
+- **Source documents:** `docs/module-division.md`, `docs/module-1-design.md`, `docs/module-2-design.md`, `docs/integration-contract.md`, `docs/architecture.md`
 - **Generator:** `scripts/gen_02_arch.py`
 
 ---

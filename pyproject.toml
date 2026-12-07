@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cs050-ps081-solar-engine"
+version = "0.1.0"
+description = "CS-050 PS-081 Rooftop Solar Net-Metering and Subsidy Settlement Engine"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = [
+    "tests",
+    "modules/module_1_metering_billing/tests",
+    "modules/module_2_settlement_subsidy/tests",
+]
+norecursedirs = [
+    ".git",
+    ".venv",
+    "docs",
+    "scripts",
+]
+addopts = "-ra --strict-markers"

@@ -93,40 +93,46 @@ flowchart TD
 
 ## 2. Modular Architecture Diagram
 
-Shows the modular software decomposition, team member ownership boundaries, and structural dependency flows.
+Shows the two-module software architecture, team member ownership boundaries, `shared/` dependency inversion contract, and integration flow through `application/`.
 
 ```mermaid
-graph TD
-    subgraph DineshOwnership ["Dinesh Babu R S (2460360) Modules"]
-        M_MODELS["src/models<br/>(Core Entities & DTOs)"]
-        M_CONS["src/services/consumer_service.py<br/>(Consumer & Solar Registration)"]
-        M_METER["src/services/meter_reading_service.py<br/>(Validation & 3-Month Estimation - BR-10)"]
-        M_NET["src/services/net_metering_service.py<br/>(Netting, Capacity Cap, Banking - BR-01, 03, 05)"]
-        M_BILL["src/services/billing_service.py<br/>(Slabs, Fixed Charges, Duty - BR-02, 04, 07)"]
+graph TB
+    INPUT["data/input/ — DISCOM Command Files (Zero UI)"]
+    APP["application/ — cli.py, command_parser.py, orchestrator.py, report_formatter.py"]
+
+    subgraph SHARED ["shared/ — Shared Contract & Types (Single Source of Truth)"]
+        S_CORE["models.py (Frozen DTOs) · validators.py · config.py & rates.py<br/>precision.py (Decimal) · enums.py · interfaces.py (Protocols) · exceptions.py"]
     end
 
-    subgraph EdwinOwnership ["Edwin Sam Liju (2460362) Modules"]
-        M_SETTLE["src/services/annual_settlement_service.py<br/>(March Settlement, Credit Notes, Reset - BR-06, 12)"]
-        M_SUBSIDY["src/services/subsidy_service.py<br/>(Subsidy Tiers, 90-Day Inspection, 30-Day Tranche - BR-08, 09)"]
-        M_PAY["src/services/payment_service.py<br/>(Late Interest 1.5%, Credit Offset Restriction - BR-11)"]
-        M_REP["src/reports/ledger_generator.py<br/>(Monthly Ledgers, Credit Notes, Audit Logs)"]
+    subgraph M1 ["Module 1: modules/module_1_metering_billing/ — Dinesh Babu R S (2460360)"]
+        M1_CONS["consumer/ & installation/<br/>(Registration, Links & Non-Solar)"]
+        M1_VAL["meter_readings/<br/>(Valid/Dup/Missing/BR-10 PF & Avg)"]
+        M1_NET["net_metering/<br/>(Cap FORFEITED, Net & Bank — BR-01, 03, 05)"]
+        M1_BILL["billing/<br/>(Fixed, Slabs & Duty — BR-02, 04, 07)"]
+        M1_SVC["services/ (Facade + History Store) + tests/"]
+        M1_CONS --> M1_VAL --> M1_NET --> M1_BILL --> M1_SVC
     end
 
-    M_CONS -->|Imports Specs| M_MODELS
-    M_METER -->|Validates Against Capacity| M_CONS
-    M_NET -->|Takes Validated Readings| M_METER
-    M_NET -->|Checks Sanctioned Load| M_CONS
-    M_BILL -->|Takes Net Billed Units| M_NET
-    M_BILL -->|Takes Tariff Category| M_CONS
+    subgraph M2 ["Module 2: modules/module_2_settlement_subsidy/ — Edwin Sam Liju (2460362)"]
+        M2_SET["annual_settlement/<br/>(March Settlement Rs 3/kWh, History & Reset — BR-06)"]
+        M2_CRED["credits/<br/>(Non-Cash Balance, Rollover & Int. Ban — BR-12)"]
+        M2_SUB["subsidy/<br/>(Tiers, 90d Window, 10% Lapse & 30d Tranche — BR-08, 09)"]
+        M2_PAY["payments/<br/>(Validation, Dup Guard, 15d Grace, 1.5% Int. — BR-11)"]
+        M2_REP["reports/ & services/<br/>(Credit Notes, Schedules, Validator & Facade) + tests/"]
+        M2_SET --> M2_CRED --> M2_PAY --> M2_REP
+        M2_SUB --> M2_REP
+    end
 
-    M_SETTLE -->|Fetches March Bank Balance| M_NET
-    M_SUBSIDY -->|Fetches Solar Capacity & Dates| M_CONS
-    M_PAY -->|Reads Bill Amounts| M_BILL
-    M_PAY -->|Applies Available Credit Notes| M_SETTLE
-    M_REP -->|Consolidates Results| M_BILL
-    M_REP -->|Consolidates Settlements| M_SETTLE
-    M_REP -->|Consolidates Schedules| M_SUBSIDY
-    M_REP -->|Consolidates Payments| M_PAY
+    OUTPUT["data/output/ & CLI — Monthly Ledgers · Credit Notes · Subsidy Schedules · Audit Logs"]
+
+    INPUT --> APP
+    APP -->|Invokes| M1_SVC
+    APP -->|Invokes| M2_REP
+    M1_SVC -->|ConsumerRecord, SolarInstallationRecord, MonthlyBillRecord| APP
+    APP -->|Shared Immutable DTOs via Integration Contract| M2_REP
+    M1 -.->|imports only| SHARED
+    M2 -.->|imports only| SHARED
+    APP -->|Renders Consolidated Output| OUTPUT
 ```
 
 ---
