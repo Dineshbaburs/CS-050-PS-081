@@ -2,7 +2,7 @@
 
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
-**Document Status:** Complete (Week 1 Design Phase)  
+**Document Status:** Design & Implementation Decision Log *(Historical `DL-01`–`DL-15`; open policy ambiguities `UQ-01`–`UQ-15` isolated cleanly via `null` hooks in [shared/config/ps081_rules.json](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/config/ps081_rules.json))*  
 **Guidelines:** Every critical technical and business interpretation decision is recorded here. Decisions are marked as `Approved by Team`, `Proposed (Pending Team Review)`, or `Awaiting Clarification from Evaluators`.  
 
 ---

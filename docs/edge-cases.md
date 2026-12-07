@@ -2,8 +2,8 @@
 
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
-**Document Status:** Complete (Week 1 Design Phase)  
-**Scope:** Specification of edge cases, boundary conditions, and exception scenarios grounded in the official brief. No error-handling implementation code.  
+**Document Status:** Reconciled Edge Case Specification (`EC-01`–`EC-16` Tested & Verified in `M1`–`M5`)  
+**Scope:** Specification of edge cases, boundary conditions, and exception scenarios grounded in the official brief, implemented across `shared/`, Module 1, and Module 2 (unconfirmed policy mechanics isolated via `ps081_rules.json` / `UnresolvedRuleError`).  
 **Primary Reference:** Official PS-081 Assignment Brief and `docs/business-rules.md`  
 
 ---

@@ -2,9 +2,9 @@
 
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
-**Document Status:** Complete (Week 1 Design Phase)  
-**Testing Framework:** Planned for `pytest` in Week 2+  
-**Current Phase Notice:** Week 1 planning only. **No automated test code has been written.**  
+**Document Status:** Complete Test Matrix Specification (`M1`–`M5` implemented & verified; see [docs/final-test-report.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/final-test-report.md))  
+**Testing Framework:** `pytest 9.2.0` (`73` passing tests across `tests/shared/`, Module 1, Module 2, `tests/integration/`, `tests/end_to_end/`)  
+**Current Execution Notice:** Core test matrix automated & passing (`0` failures, `0` skips); official 10 SECONDS dataset verification remains pending (`B-02`).  
 **Primary Reference:** Official PS-081 Assignment Brief, `docs/business-rules.md`, and `docs/edge-cases.md`  
 
 ---

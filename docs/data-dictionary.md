@@ -1,300 +1,237 @@
-# Data Dictionary Specification — CS-050 · PS-081
+# Data Dictionary & Data Model Specification — CS-050 · PS-081
 
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
-**Document Status:** Complete (Week 1 Design Phase)  
-**Scope:** Design-only conceptual data models and entity attributes; no physical database implementation code.  
-**Primary Reference:** Official PS-081 Assignment Brief and `docs/business-rules.md`  
+**Document Status:** Reconciled to Implemented Application (`M1`–`M6`)  
+**Source of Truth:** [shared/models/records.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/models/records.py), [shared/models/inputs.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/models/inputs.py), [shared/models/enums.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/models/enums.py)  
+**Persistence Model:** In-Memory Python Repository Stores (No Relational DB / No ORM)
 
 ---
 
-## 1. Simple Explanation of the Data Model
+## 1. Overview & Evolution From Week 1 Conceptual Model
 
-The data model for the Rooftop Solar Net-Metering Engine represents the business reality of an electricity distribution company (DISCOM) managing solar prosumers:
-1. A **Consumer** is an electricity subscriber with a sanctioned grid capacity.
-2. A **Solar Installation** represents the physical rooftop photovoltaic system installed on the consumer's premises.
-3. Every month, a **Meter Reading** records how much electricity flowed in from the grid (import) and out to the grid (export), along with flags indicating whether the reading was physically plausible or estimated.
-4. The **Monthly Bill Ledger** tracks the monthly accounting: net energy, energy drawn from or deposited into the energy bank, tariff charges, fixed charges, electricity duty, and total amount due.
-5. In March, an **Annual Settlement Record** is created to settle remaining banked energy into a monetary credit note at the official feed-in tariff.
-6. A **Subsidy Record** manages central capital subsidies, tracking installation commissioning, technical inspection dates, lapse penalties, and scheduled disbursement dates.
-7. A **Payment Record** tracks payments, calculates late payment interest if paid after the 15-day grace period, and tracks credit note offsets.
+The implemented data model replaces earlier conceptual `Float` types and the single coupled `MonthlyBillLedger` entity with:
+1. **Strict `decimal.Decimal` precision** (`to_decimal()` in [shared/config/precision.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/config/precision.py)) rejecting binary `float` and `bool` values across every Rupee (`_rs`), energy (`_kwh`), and capacity (`_kw`, `_kwp`) attribute.
+2. **Immutable Boundary DTOs (`@dataclass(frozen=True)`):** Command inputs ([inputs.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/models/inputs.py)) enter the pipeline; domain outputs ([records.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/models/records.py)) cross module boundaries without mutation.
+3. **Clean Module Boundary Separation:** Module 1 emits `MonthlyBillRecord` (gross tariff, fixed charge, duty, closing bank); Module 2 tracks `CreditLedgerState`, `AnnualSettlementRecord`, `SubsidyRecord`, and `PaymentAdjustmentRecord`. The `application/` layer joins them read-only into `MonthlyConsumerLedger` solely for reporting.
 
 ---
 
-## 2. Entity Definitions
+## 2. Canonical Storage & Persistence Model
 
-### 1. `Consumer`
-- **Purpose:** Stores core registration details of electricity consumers and prosumers.
+No external SQL/NoSQL database or ORM is used in PS-081 (per project scope). State is maintained deterministically inside encapsulated **in-memory Python dictionary repositories**:
+- **Module 1 Repositories (`modules/module_1_metering_billing/`):**
+  - `consumer/repository.py` — keyed by normalized `consumer_id`
+  - `installation/repository.py` — keyed by `installation_id` and indexed `1:0..1` by `consumer_id`
+  - `meter_readings/repository.py` — keyed by `(consumer_id, billing_year, billing_month)` with duplicate & chronological guards
+  - `billing/repository.py` — stores generated `MonthlyBillRecord` history and audit trail events
+- **Module 2 Repositories (`modules/module_2_settlement_subsidy/`):**
+  - `annual_settlement/repository.py` — keyed by `(consumer_id, settlement_year)` preventing duplicate March settlements
+  - `credits/repository.py` — tracks opening/added/applied/closing credit ledger states per consumer and month
+  - `subsidy/repository.py` — stores latest `SubsidyRecord` and full chronological `inspection_history` per `installation_id`
+  - `payments/repository.py` — stores `PaymentAdjustmentRecord` states keyed by `bill_id` and tracks seen `payment_id` keys
+
+---
+
+## 3. Canonical Enumerations (`shared/models/enums.py`)
+
+| Enum Class | Exact Values | Domain Usage |
+|---|---|---|
+| `ConsumerCategory` | `"domestic"`, `"commercial"` | Tariff slabs, fixed rate, electricity duty, subsidy eligibility |
+| `ReadingValidationStatus` | `"ACCEPTED"`, `"REJECTED_IMPLAUSIBLE"`, `"ESTIMATED"`, `"INVALID_INPUT"` | `BR-10` plausibility check & 3-month rolling estimation |
+| `ExportCapStatus` | `"WITHIN_CAP"`, `"FORFEITED"`, `"NOT_APPLICABLE"` | `BR-05` capacity cap (`C > L`) & non-solar handling |
+| `InspectionResult` | `"PASS"`, `"FAIL"`, `"PENDING"` | Technical inspection outcomes for capital subsidy (`BR-09`) |
+| `SubsidyStatus` | `"ELIGIBLE_PENDING_INSPECTION"`, `"APPROVED_SCHEDULED"`, `"DISBURSED"`, `"LAPSED"`, `"REFILED_WITH_PENALTY"`, `"REJECTED"`, `"INELIGIBLE_COMMERCIAL"`, `"INELIGIBLE_NO_SOLAR"`, `"INELIGIBLE_FLAG"`, `"PRIOR_YEAR_PENDING_RATE"` | Complete subsidy compliance & tranche lifecycle (`BR-08`, `BR-09`, `EC-05`, `EC-14`) |
+| `PaymentStatus` | `"UNPAID"`, `"PARTIALLY_PAID"`, `"OFFSET_BY_CREDIT"`, `"PAID_ON_TIME"`, `"PAID_LATE"` | Bill payment & credit-offset settlement state (`BR-11`, `BR-12`) |
+
+---
+
+## 4. Input Command DTOs (`shared/models/inputs.py`)
+
+| DTO Class | Fields & Exact Python Types | Producer / Consumer |
+|---|---|---|
+| `ConsumerRegistrationInput` | `consumer_id: str`, `consumer_name: str`, `category: ConsumerCategory`, `sanctioned_load_kw: Decimal`, `connection_date: date` | `application/` -> Module 1 |
+| `SolarInstallationInput` | `installation_id: str`, `consumer_id: str`, `capacity_kwp: Decimal`, `commissioning_date: date`, `subsidy_eligible: bool` | `application/` -> Module 1 |
+| `MonthlyReadingInput` | `consumer_id: str`, `billing_year: int`, `billing_month: int`, `import_kwh: Decimal`, `export_kwh: Decimal`, `reading_date: date \| None = None`, `bill_date: date \| None = None`, `reading_id: str \| None = None` | `application/` -> Module 1 |
+| `InspectionEventInput` | `consumer_id: str`, `installation_id: str`, `inspection_date: date`, `result: InspectionResult`, `is_refiled: bool = False` | `application/` -> Module 2 |
+| `PaymentInput` | `payment_id: str`, `consumer_id: str`, `bill_id: str`, `payment_date: date`, `amount_paid_rs: Decimal` | `application/` -> Module 2 |
+
+---
+
+## 5. Domain & Integration Record Definitions (`shared/models/records.py`)
+
+### 5.1 `ConsumerRecord` (Owned by Module 1)
 - **Primary Key:** `consumer_id`
-- **Foreign Keys:** None
-- **Fields:**
-  | Field Name | Data Type | Constraint | Required / Optional | Validation Rule | Description |
-  |---|---|---|---|---|---|
-  | `consumer_id` | String | PK, Unique | Required | Non-empty alphanumeric string (e.g. `C101`) | Unique identifier for consumer |
-  | `consumer_name` | String | - | Required | Non-empty string | Name of the consumer or business |
-  | `category` | String (Enum) | - | Required | Must be either `'domestic'` or `'commercial'` | Tariff category determining slab structure and duty |
-  | `sanctioned_load_kw` | Float | - | Required | Numeric $> 0.0$ | Approved grid connection load in kW |
-  | `connection_date` | Date | - | Required | Valid ISO 8601 Date (`YYYY-MM-DD`) | Date of initial electricity connection |
-- **Relationships:**
-  - One-to-One (or One-to-Zero) with `SolarInstallation` (a consumer may have at most one solar plant).
-  - One-to-Many with `MeterReading` (one reading per billing month).
-  - One-to-Many with `MonthlyBillLedger`.
-  - One-to-Many with `AnnualSettlementRecord`.
+
+| Field Name | Python Type | Constraint / Rule | Description |
+|---|---|---|---|
+| `consumer_id` | `str` | PK, Unique, non-empty normalized | Unique DISCOM consumer identifier (e.g., `C101`) |
+| `consumer_name` | `str` | Non-empty | Consumer or commercial establishment name |
+| `category` | `ConsumerCategory` | `"domestic"` or `"commercial"` | Tariff & subsidy category |
+| `sanctioned_load_kw` | `Decimal` | `> 0` | Approved grid connection load in kW |
+| `connection_date` | `date` | Valid ISO date | Grid connection date |
+| `has_solar` | `bool` | Default `False`, becomes `True` on solar link | Tracks grid-only vs solar prosumer |
+
+### 5.2 `SolarInstallationRecord` (Owned by Module 1)
+- **Primary Key:** `installation_id` | **Foreign Key:** `consumer_id` (`1:0..1` per consumer)
+
+| Field Name | Python Type | Constraint / Rule | Description |
+|---|---|---|---|
+| `installation_id` | `str` | PK, Unique | Solar plant identifier (e.g., `SOL-101`) |
+| `consumer_id` | `str` | FK -> `ConsumerRecord`, Unique | Linked consumer (`1` plant max per consumer) |
+| `capacity_kwp` | `Decimal` | `> 0` | Peak DC plant capacity in kWp |
+| `commissioning_date` | `date` | `>= consumer.connection_date` | Solar commissioning date |
+| `subsidy_eligible` | `bool` | Required | Applicant subsidy eligibility declaration |
+
+### 5.3 `ValidatedReadingRecord` (Owned by Module 1)
+- **Primary Key:** `reading_id` (`READ:{consumer_id}:{YYYY}-{MM}` unless explicit) | **Foreign Key:** `consumer_id`
+
+| Field Name | Python Type | Constraint / Rule | Description |
+|---|---|---|---|
+| `reading_id` | `str` | PK, Unique | Canonical deterministic reading ID |
+| `consumer_id` | `str` | FK -> `ConsumerRecord` | Consumer ID |
+| `billing_year` | `int` | `2000..2099` | Calendar year |
+| `billing_month` | `int` | `1..12` | Calendar month |
+| `raw_import_kwh` | `Decimal` | `>= 0` | Raw meter grid import |
+| `raw_export_kwh` | `Decimal` | `>= 0` | Raw meter solar export |
+| `validated_import_kwh` | `Decimal` | `>= 0` | Final import used for billing (or 3-mo estimate) |
+| `validated_export_kwh` | `Decimal` | `>= 0` | Final export after plausibility / 3-mo estimation |
+| `max_plausible_export_kwh` | `Decimal \| None` | `capacity_kwp * 24 * days * 0.25` (or `None` non-solar) | `BR-10` monthly plausibility ceiling |
+| `validation_status` | `ReadingValidationStatus` | Enum | `ACCEPTED`, `REJECTED_IMPLAUSIBLE`, `ESTIMATED`, or `INVALID_INPUT` |
+| `effective_export_kwh` | `Decimal` | Derived (`BR-05`) | Export admitted to netting after capacity cap |
+| `forfeited_kwh` | `Decimal` | Derived (`BR-05`), `>= 0` | Export forfeited when `C > L` and `export > import` |
+| `export_cap_status` | `ExportCapStatus` | Enum | `WITHIN_CAP`, `FORFEITED`, or `NOT_APPLICABLE` |
+| `reading_date` | `date \| None` | Optional ISO date | Optional meter read date |
+| `audit_notes` | `tuple[str, ...]` | Tuple of strings | Recorded `BR-10` estimation or `FORFEITED` audit entries |
+
+### 5.4 `MonthlyBillRecord` (Module 1 Output Contract -> Consumed by Module 2)
+- **Primary Key:** `bill_id` (`BILL:{consumer_id}:{YYYY}-{MM}`) | **Foreign Keys:** `consumer_id`, `reading_id`
+
+| Field Name | Python Type | Constraint / Rule | Description |
+|---|---|---|---|
+| `bill_id` | `str` | PK, Unique | Canonical deterministic bill identifier |
+| `consumer_id` | `str` | FK -> `ConsumerRecord` | Consumer ID |
+| `reading_id` | `str` | FK -> `ValidatedReadingRecord` | Linked validated reading |
+| `billing_year` | `int` | `2000..2099` | Billing calendar year |
+| `billing_month` | `int` | `1..12` | Billing calendar month |
+| `settlement_year` | `str` | `"YYYY-(YYYY+1)"` | Financial settlement cycle (April–March) |
+| `opening_bank_kwh` | `Decimal` | `>= 0` (`0` on April reset) | Energy bank at start of month |
+| `net_units_kwh` | `Decimal` | `validated_import_kwh - effective_export_kwh` | Net units (negative = surplus, positive = deficit) |
+| `bank_drawn_kwh` | `Decimal` | `>= 0` | Banked kWh drawn prior to slab billing (`BR-03`) |
+| `surplus_banked_kwh` | `Decimal` | `>= 0` | Negative net surplus added to bank (`BR-01`) |
+| `closing_bank_kwh` | `Decimal` | `>= 0` | Pre-reset bank at end of month (preserved on March bill) |
+| `net_billed_units_kwh` | `Decimal` | `>= 0` | Final kWh billed on slabs (`max(0, net_units - bank_drawn)`) |
+| `billing_capacity_kw` | `Decimal` | `max(sanctioned_load_kw, capacity_kwp)` | Effective kW base for fixed charge (`BR-04`) |
+| `fixed_charge_rs` | `Decimal` | `>= 0` | Monthly fixed charge |
+| `energy_charge_rs` | `Decimal` | `>= 0` | Slab/flat energy charge on `net_billed_units_kwh` |
+| `duty_base_rs` | `Decimal` | `>= 0` | Base amount used for statutory duty (`BR-07` / `EC-02`) |
+| `electricity_duty_rs` | `Decimal` | `9%` domestic / `6%` commercial of `duty_base_rs` | Statutory electricity duty |
+| `gross_bill_rs` | `Decimal` | `fixed_charge_rs + energy_charge_rs + electricity_duty_rs` | Total Module 1 gross bill |
+| `bill_date` | `date` | ISO date | Bill issue date (`MonthlyReadingInput.bill_date` or resolved policy) |
+| `due_date` | `date` | `bill_date + 15 days` | Interest-free grace due date (`BR-11`) |
+| `is_march_settlement_month` | `bool` | `billing_month == 3` | Triggers Module 2 March annual settlement (`BR-06`) |
+
+### 5.5 `AnnualSettlementRecord` (Owned by Module 2)
+- **Primary Key:** `settlement_id` (`SET:{consumer_id}:{settlement_year}`) | **Foreign Key:** `consumer_id`
+
+| Field Name | Python Type | Constraint / Rule | Description |
+|---|---|---|---|
+| `settlement_id` | `str` | PK, Unique | Canonical settlement identifier |
+| `consumer_id` | `str` | FK -> `ConsumerRecord` | Consumer ID |
+| `settlement_year` | `str` | e.g. `"2025-2026"` | Financial cycle settled |
+| `march_bank_kwh` | `Decimal` | `== march_bill.closing_bank_kwh` | March closing banked units |
+| `feed_in_tariff_rate_rs` | `Decimal` | `Decimal("3.00")` | Official settlement feed-in rate (`BR-06`) |
+| `credit_note_amount_rs` | `Decimal` | `march_bank_kwh * feed_in_tariff_rate_rs` | Monetary value of non-cash credit note |
+| `credit_note_issued` | `bool` | `credit_note_amount_rs > 0` | False when March bank is zero (`EC-07`) |
+| `bank_reset_confirmed` | `bool` | `True` | Confirms settlement closure ahead of 1 April reset |
+| `is_non_cash` | `bool` | `True` | Enforces non-cash statutory rule (`BR-06`) |
+| `settlement_date` | `date` | Valid date (`<= 31 March` end of cycle) | Settlement processing date |
+
+### 5.6 `CreditLedgerState` (Owned by Module 2)
+- **Key:** `(consumer_id, billing_year, billing_month)` | **Foreign Key:** `consumer_id`
+
+| Field Name | Python Type | Description |
+|---|---|---|
+| `consumer_id` | `str` | Consumer ID |
+| `billing_year` | `int` | Calendar year of ledger state |
+| `billing_month` | `int` | Calendar month of ledger state |
+| `opening_credit_rs` | `Decimal` | Available non-cash credit carried into month |
+| `credit_added_rs` | `Decimal` | Credit note deposited during March settlement |
+| `credit_applied_to_bill_rs` | `Decimal` | Credit offset deducted against month's `gross_bill_rs` |
+| `closing_credit_rs` | `Decimal` | Unexhausted credit carried forward (`EC-08`) |
+| `source_settlement_ids` | `tuple[str, ...]` | Linked March settlement IDs backing balance |
+
+### 5.7 `SubsidyRecord` (Owned by Module 2)
+- **Primary Key:** `subsidy_id` (`SUB:{consumer_id}:{installation_id}`) | **Foreign Keys:** `consumer_id`, `installation_id`
+
+| Field Name | Python Type | Constraint / Rule | Description |
+|---|---|---|---|
+| `subsidy_id` | `str` | PK, Unique | Canonical subsidy identifier |
+| `consumer_id` | `str` | FK -> `ConsumerRecord` | Consumer ID |
+| `installation_id` | `str` | FK -> `SolarInstallationRecord` (`NO_SOLAR` if absent) | Solar plant identifier |
+| `capacity_kwp` | `Decimal` | `>= 0` (`0` if non-solar) | Standardized plant capacity matching `SolarInstallationRecord` |
+| `base_subsidy_rs` | `Decimal` | Tiered (`0..78000`) | Pre-penalty subsidy from `BR-08` |
+| `commissioning_date` | `date` | Valid date | Plant commissioning date (or connection date for non-solar) |
+| `inspection_date` | `date \| None` | Optional | Latest inspection date |
+| `inspection_result` | `InspectionResult` | `PASS \| FAIL \| PENDING` | Inspection outcome |
+| `days_to_inspection` | `int \| None` | `inspection_date - commissioning_date` | Days elapsed to inspection (`90` vs `91` boundary) |
+| `is_lapsed` | `bool` | True when `days > 90` | Application lapse flag (`BR-09`) |
+| `penalty_deduction_rs` | `Decimal` | `10%` of `base_subsidy_rs` when lapsed + re-filed | Penalty deducted on late re-filing |
+| `final_subsidy_rs` | `Decimal` | `>= 0` | Net approved subsidy (`base - penalty`, `0` if ineligible/rejected) |
+| `scheduled_disbursement_date` | `date \| None` | `inspection_date + 30 days` on `PASS` | Scheduled single-tranche disbursement date (`BR-09`) |
+| `status` | `SubsidyStatus` | Enum | Current subsidy lifecycle state |
+| `inspection_history` | `tuple[InspectionEventInput, ...]` | Tuple | Ordered audit history of inspection/re-filing events |
+
+### 5.8 `PaymentAdjustmentRecord` (Owned by Module 2)
+- **Key:** `bill_id` (plus unique `payment_id` when paid) | **Foreign Keys:** `consumer_id`, `bill_id`, `settlement_id`
+
+| Field Name | Python Type | Constraint / Rule | Description |
+|---|---|---|---|
+| `payment_id` | `str \| None` | Unique when settled | Payment transaction identifier |
+| `bill_id` | `str` | FK -> `MonthlyBillRecord`, Unique | Linked Module 1 monthly bill |
+| `consumer_id` | `str` | FK -> `ConsumerRecord` | Consumer ID |
+| `settlement_year` | `str` | e.g. `"2025-2026"` | Financial cycle |
+| `settlement_id` | `str \| None` | FK -> `AnnualSettlementRecord` | Linked annual settlement if active |
+| `billing_year` | `int` | Calendar year | Bill calendar year |
+| `billing_month` | `int` | Calendar month | Bill calendar month |
+| `gross_bill_rs` | `Decimal` | Copied from `MonthlyBillRecord` | Gross bill before credit offset |
+| `credit_offset_applied_rs` | `Decimal` | `<= gross_bill_rs` | Non-cash credit applied to bill principal (`BR-12`) |
+| `bill_principal_after_credit_rs` | `Decimal` | `gross_bill_rs - credit_offset_applied_rs` | Cash principal remaining after credit offset |
+| `payment_date` | `date \| None` | `>= bill_date` when paid | Payment receipt date |
+| `days_late` | `int` | `>= 0` | Accrual days past grace (`> 15` days) |
+| `late_interest_base_rs` | `Decimal` | `fixed_charge_rs + energy_charge_rs` | Excludes electricity duty & excludes credit offset (`BR-11`) |
+| `late_interest_rs` | `Decimal` | `1.5%/mo` simple interest prorated | Late fee payable strictly in cash (`EC-12`) |
+| `total_payable_rs` | `Decimal` | `bill_principal_after_credit_rs + late_interest_rs` | Total cash due |
+| `amount_paid_rs` | `Decimal` | `>= 0` | Cash paid by consumer |
+| `outstanding_balance_rs` | `Decimal` | `max(0, total_payable_rs - amount_paid_rs)` | Remaining unpaid balance |
+| `payment_status` | `PaymentStatus` | Enum | `UNPAID`, `PARTIALLY_PAID`, `OFFSET_BY_CREDIT`, `PAID_ON_TIME`, or `PAID_LATE` |
+
+### 5.9 `MonthlyConsumerLedger` (Read-Only Presentation DTO in `application/`)
+Aggregates `consumer: ConsumerRecord`, `installation: SolarInstallationRecord | None`, `reading: ValidatedReadingRecord`, `bill: MonthlyBillRecord`, `payment_adjustment: PaymentAdjustmentRecord`, and `credit_state: CreditLedgerState` without recalculating any Module 1 or Module 2 figures.
 
 ---
 
-### 2. `SolarInstallation`
-- **Purpose:** Stores technical and regulatory specifications of the rooftop solar photovoltaic system.
-- **Primary Key:** `installation_id`
-- **Foreign Keys:** `consumer_id` (references `Consumer.consumer_id`)
-- **Fields:**
-  | Field Name | Data Type | Constraint | Required / Optional | Validation Rule | Description |
-  |---|---|---|---|---|---|
-  | `installation_id` | String | PK, Unique | Required | Non-empty alphanumeric string (e.g. `SOL-101`) | Unique installation identifier |
-  | `consumer_id` | String | FK | Required | Must match valid `Consumer.consumer_id` | Linked consumer identifier |
-  | `capacity_kwp` | Float | - | Required | Numeric $> 0.0$ | Peak DC capacity in kWp |
-  | `commissioning_date` | Date | - | Required | Valid ISO 8601 Date (`YYYY-MM-DD`) | Date system was commissioned |
-  | `subsidy_eligible` | Boolean | - | Required | True/False | Whether installation qualifies for central subsidy |
-- **Relationships:**
-  - Belongs to `Consumer`.
-  - One-to-One with `SubsidyRecord` (if domestic and eligible).
-
----
-
-### 3. `MeterReading`
-- **Purpose:** Records bidirectional electricity meter readings for each consumer per billing cycle.
-- **Primary Key:** `reading_id` (or composite `consumer_id` + `billing_month`)
-- **Foreign Keys:** `consumer_id` (references `Consumer.consumer_id`)
-- **Fields:**
-  | Field Name | Data Type | Constraint | Required / Optional | Validation Rule | Description |
-  |---|---|---|---|---|---|
-  | `reading_id` | String | PK, Unique | Required | Non-empty alphanumeric string | Unique reading identifier |
-  | `consumer_id` | String | FK | Required | Must match valid `Consumer.consumer_id` | Linked consumer |
-  | `billing_year` | Integer | - | Required | $2000 \le \text{Year} \le 2099$ | Calendar year of reading |
-  | `billing_month` | Integer | - | Required | $1 \le \text{Month} \le 12$ | Billing month (1 = Jan, 12 = Dec) |
-  | `import_kwh` | Float | - | Required | Numeric $\ge 0.0$ | Electricity drawn from grid in kWh |
-  | `export_kwh` | Float | - | Required | Numeric $\ge 0.0$ | Solar electricity sent to grid in kWh |
-  | `is_valid` | Boolean | - | Required | Derived via `BR-10` | True if passed 0.25 plant factor check |
-  | `is_estimated` | Boolean | - | Required | Derived | True if values were estimated from prior 3 months |
-  | `effective_export_kwh` | Float | - | Required | Derived via `BR-05` | Export eligible for netting after capacity cap |
-  | `forfeited_kwh` | Float | - | Required | Derived via `BR-05` | Export forfeited due to capacity cap breach |
-- **Relationships:**
-  - Belongs to `Consumer`.
-  - Processed into `MonthlyBillLedger`.
-
----
-
-### 4. `MonthlyBillLedger`
-- **Purpose:** Stores comprehensive monthly accounting, banking, tariff, and billing results.
-- **Primary Key:** `ledger_id`
-- **Foreign Keys:** `consumer_id` (references `Consumer.consumer_id`), `reading_id` (references `MeterReading.reading_id`)
-- **Fields:**
-  | Field Name | Data Type | Constraint | Required / Optional | Validation Rule | Description |
-  |---|---|---|---|---|---|
-  | `ledger_id` | String | PK, Unique | Required | Non-empty alphanumeric string | Unique ledger entry identifier |
-  | `consumer_id` | String | FK | Required | Valid `Consumer` | Linked consumer |
-  | `billing_month` | Integer | - | Required | 1 to 12 | Billing month |
-  | `billing_year` | Integer | - | Required | Valid year | Billing year |
-  | `opening_bank_kwh`| Float | - | Required | $\ge 0.0$ | Bank balance at start of month |
-  | `net_units_kwh` | Float | - | Required | Numeric | $\text{Import} - \text{Effective Export}$ |
-  | `bank_drawn_kwh` | Float | - | Required | $\ge 0.0$ | Banked energy drawn to offset positive net |
-  | `surplus_banked_kwh`| Float | - | Required | $\ge 0.0$ | Surplus energy deposited into bank |
-  | `closing_bank_kwh`| Float | - | Required | $\ge 0.0$ | Bank balance at end of month |
-  | `net_billed_units`| Float | - | Required | $\ge 0.0$ | Units billed under tariff slabs ($\text{Net} - \text{Drawn}$) |
-  | `fixed_charge_rs` | Float | - | Required | $\ge 0.0$ | Fixed charge on $\max(\text{Load}, \text{Capacity})$ |
-  | `energy_charge_rs`| Float | - | Required | $\ge 0.0$ | Telescopic slab or flat energy charge |
-  | `duty_rs` | Float | - | Required | $\ge 0.0$ | Statutory electricity duty (9% or 6%) |
-  | `total_bill_rs` | Float | - | Required | $\ge 0.0$ | $\text{Fixed} + \text{Energy} + \text{Duty}$ |
-  | `credit_offset_rs`| Float | - | Required | $\ge 0.0$ | Offset applied from annual credit note |
-  | `net_payable_rs` | Float | - | Required | $\ge 0.0$ | Final amount payable by consumer |
-  | `bill_date` | Date | - | Required | Valid Date | Date bill is issued |
-  | `due_date` | Date | - | Required | Valid Date | Date bill is due ($\text{Bill Date} + 15\text{ days}$) |
-- **Relationships:**
-  - References `Consumer` and `MeterReading`.
-  - Linked to `PaymentRecord`.
-
----
-
-### 5. `AnnualSettlementRecord`
-- **Purpose:** Records annual settlement of banked units at feed-in tariff in March and tracks credit note utilization.
-- **Primary Key:** `settlement_id`
-- **Foreign Keys:** `consumer_id` (references `Consumer.consumer_id`)
-- **Fields:**
-  | Field Name | Data Type | Constraint | Required / Optional | Validation Rule | Description |
-  |---|---|---|---|---|---|
-  | `settlement_id` | String | PK, Unique | Required | Non-empty alphanumeric string | Unique settlement identifier |
-  | `consumer_id` | String | FK | Required | Valid `Consumer` | Linked consumer |
-  | `settlement_year` | String | - | Required | e.g. `'2026-2027'` | Financial settlement year |
-  | `march_bank_kwh` | Float | - | Required | $\ge 0.0$ | Banked units remaining at end of March |
-  | `feed_in_tariff_rate`| Float | - | Required | Constant Rs 3.00 | Feed-in rate per kWh |
-  | `credit_note_amount`| Float | - | Required | $\ge 0.0$ | $\text{March Bank} \times \text{Rs } 3.00$ |
-  | `credit_balance_remaining`| Float | - | Required | $\ge 0.0$ | Remaining unexhausted credit note balance |
-  | `settlement_date` | Date | - | Required | 31 March of settlement year | Date of settlement |
-- **Relationships:**
-  - Belongs to `Consumer`.
-  - Offsets future `MonthlyBillLedger` entries.
-
----
-
-### 6. `SubsidyRecord`
-- **Purpose:** Tracks government subsidy computation, inspection compliance, lapse penalties, and disbursement schedules.
-- **Primary Key:** `subsidy_id`
-- **Foreign Keys:** `consumer_id` (references `Consumer.consumer_id`), `installation_id` (references `SolarInstallation.installation_id`)
-- **Fields:**
-  | Field Name | Data Type | Constraint | Required / Optional | Validation Rule | Description |
-  |---|---|---|---|---|---|
-  | `subsidy_id` | String | PK, Unique | Required | Non-empty alphanumeric string | Unique subsidy record ID |
-  | `installation_id` | String | FK | Required | Valid `SolarInstallation` | Linked solar installation |
-  | `consumer_id` | String | FK | Required | Valid `Consumer` | Linked consumer |
-  | `solar_capacity_kwp`| Float | - | Required | $> 0.0$ | Capacity in kWp |
-  | `base_subsidy_rs` | Float | - | Required | $\ge 0.0$, max Rs 78,000 | Base subsidy under BR-08 |
-  | `commissioning_date`| Date | - | Required | Valid Date | Commissioning date |
-  | `inspection_date` | Date | - | Optional | Valid Date | Date physical inspection was held |
-  | `inspection_result` | String (Enum)| - | Optional | `'PASS'`, `'FAIL'`, or `'PENDING'` | Result of technical inspection |
-  | `days_to_inspection`| Integer | - | Optional | $\ge 0$ | $\text{Inspection Date} - \text{Commissioning Date}$ |
-  | `is_lapsed` | Boolean | - | Required | True if days $> 90$ | Whether application lapsed |
-  | `penalty_deduction_rs`| Float | - | Required | $\ge 0.0$ | 10% penalty if re-filed after lapse |
-  | `final_subsidy_rs` | Float | - | Required | $\ge 0.0$ | Final approved subsidy amount |
-  | `disbursement_date` | Date | - | Optional | $\text{Inspection Date} + 30\text{ days}$ | Scheduled release date |
-  | `disbursement_status`| String (Enum)| - | Required | `'SCHEDULED'`, `'DISBURSED'`, `'LAPSED'`, `'REJECTED'` | Disbursement state |
-- **Relationships:**
-  - Linked to `SolarInstallation` and `Consumer`.
-
----
-
-### 7. `PaymentRecord`
-- **Purpose:** Records billing payments, delay durations, late interest calculations, and credit note offsets.
-- **Primary Key:** `payment_id`
-- **Foreign Keys:** `consumer_id` (references `Consumer.consumer_id`), `ledger_id` (references `MonthlyBillLedger.ledger_id`)
-- **Fields:**
-  | Field Name | Data Type | Constraint | Required / Optional | Validation Rule | Description |
-  |---|---|---|---|---|---|
-  | `payment_id` | String | PK, Unique | Required | Non-empty alphanumeric string | Unique payment transaction ID |
-  | `ledger_id` | String | FK | Required | Valid `MonthlyBillLedger` | Linked monthly bill |
-  | `consumer_id` | String | FK | Required | Valid `Consumer` | Linked consumer |
-  | `payment_date` | Date | - | Required | Valid Date | Date payment was received |
-  | `amount_paid` | Float | - | Required | $\ge 0.0$ | Amount paid by consumer |
-  | `days_late` | Integer | - | Required | $\ge 0$ | $\max(0, \text{Payment Date} - \text{Due Date})$ |
-  | `late_interest_rs` | Float | - | Required | $\ge 0.0$ | 1.5%/month prorated simple interest |
-  | `credit_applied_rs` | Float | - | Required | $\ge 0.0$ | Credit note applied to principal charges |
-- **Relationships:**
-  - References `MonthlyBillLedger` and `Consumer`.
-
----
-
-## 3. Entity Relationship Diagram (Mermaid)
+## 6. Entity Relationship Diagram (Mermaid)
 
 ```mermaid
 erDiagram
-    CONSUMER ||--o| SOLAR_INSTALLATION : owns
-    CONSUMER ||--o{ METER_READING : generates
-    CONSUMER ||--o{ MONTHLY_BILL_LEDGER : billed_to
-    CONSUMER ||--o{ ANNUAL_SETTLEMENT : receives
-    CONSUMER ||--o{ SUBSIDY_RECORD : entitled_to
-    CONSUMER ||--o{ PAYMENT_RECORD : makes
+    CONSUMER_RECORD ||--o| SOLAR_INSTALLATION_RECORD : owns
+    CONSUMER_RECORD ||--o{ VALIDATED_READING_RECORD : generates
+    CONSUMER_RECORD ||--o{ MONTHLY_BILL_RECORD : billed_to
+    CONSUMER_RECORD ||--o{ ANNUAL_SETTLEMENT_RECORD : receives
+    CONSUMER_RECORD ||--o{ CREDIT_LEDGER_STATE : tracks
+    CONSUMER_RECORD ||--o{ SUBSIDY_RECORD : claims
+    CONSUMER_RECORD ||--o{ PAYMENT_ADJUSTMENT_RECORD : settles
 
-    SOLAR_INSTALLATION ||--o| SUBSIDY_RECORD : qualifies_for
-
-    METER_READING ||--|| MONTHLY_BILL_LEDGER : processed_into
-    MONTHLY_BILL_LEDGER ||--o{ PAYMENT_RECORD : settled_by
-    ANNUAL_SETTLEMENT ||--o{ MONTHLY_BILL_LEDGER : offsets
-
-    CONSUMER {
-        string consumer_id PK
-        string consumer_name
-        string category
-        float sanctioned_load_kw
-        date connection_date
-    }
-
-    SOLAR_INSTALLATION {
-        string installation_id PK
-        string consumer_id FK
-        float capacity_kwp
-        date commissioning_date
-        boolean subsidy_eligible
-    }
-
-    METER_READING {
-        string reading_id PK
-        string consumer_id FK
-        int billing_year
-        int billing_month
-        float import_kwh
-        float export_kwh
-        boolean is_valid
-        boolean is_estimated
-        float effective_export_kwh
-        float forfeited_kwh
-    }
-
-    MONTHLY_BILL_LEDGER {
-        string ledger_id PK
-        string consumer_id FK
-        string reading_id FK
-        int billing_month
-        int billing_year
-        float opening_bank_kwh
-        float net_units_kwh
-        float bank_drawn_kwh
-        float surplus_banked_kwh
-        float closing_bank_kwh
-        float net_billed_units
-        float fixed_charge_rs
-        float energy_charge_rs
-        float duty_rs
-        float total_bill_rs
-        float credit_offset_rs
-        float net_payable_rs
-        date bill_date
-        date due_date
-    }
-
-    ANNUAL_SETTLEMENT {
-        string settlement_id PK
-        string consumer_id FK
-        string settlement_year
-        float march_bank_kwh
-        float feed_in_tariff_rate
-        float credit_note_amount
-        float credit_balance_remaining
-        date settlement_date
-    }
-
-    SUBSIDY_RECORD {
-        string subsidy_id PK
-        string installation_id FK
-        string consumer_id FK
-        float solar_capacity_kwp
-        float base_subsidy_rs
-        date commissioning_date
-        date inspection_date
-        string inspection_result
-        int days_to_inspection
-        boolean is_lapsed
-        float penalty_deduction_rs
-        float final_subsidy_rs
-        date disbursement_date
-        string disbursement_status
-    }
-
-    PAYMENT_RECORD {
-        string payment_id PK
-        string ledger_id FK
-        string consumer_id FK
-        date payment_date
-        float amount_paid
-        int days_late
-        float late_interest_rs
-        float credit_applied_rs
-    }
+    SOLAR_INSTALLATION_RECORD ||--o| SUBSIDY_RECORD : qualifies_for
+    VALIDATED_READING_RECORD ||--|| MONTHLY_BILL_RECORD : produces
+    MONTHLY_BILL_RECORD ||--|| PAYMENT_ADJUSTMENT_RECORD : adjusted_by
+    ANNUAL_SETTLEMENT_RECORD ||--o{ CREDIT_LEDGER_STATE : funds
 ```
 
 ---
 
-## 4. Explicit Design Assumptions
-
-1. **One Solar Installation per Consumer:** In the assignment scope (15 consumers, 10 solar installations), each prosumer has at most one rooftop solar system.
-2. **Monthly Grain:** Meter readings occur exactly once per calendar month per consumer.
-3. **Settlement Year Cycle:** The financial settlement cycle runs strictly from April (Month 4) to March (Month 3 of subsequent calendar year).
-4. **Credit Note Non-Expiry:** Unused credit note balances carry forward indefinitely to offset subsequent energy bills until fully exhausted, but can never be converted into cash.
+## 7. Core Data Invariants
+1. **At Most One Solar Plant per Consumer:** Validated in `installation/manager.py` (supports 5 non-solar consumers out of 15 cleanly).
+2. **April–March Settlement Cycle:** Year key `"YYYY-(YYYY+1)"` runs from Month `4` to Month `3`; April (`month == 4`) resets energy bank to `Decimal("0")`.
+3. **Immutable Handoff & No Float Drift:** Every monetary/unit attribute crosses module boundaries as `decimal.Decimal` inside frozen dataclasses.

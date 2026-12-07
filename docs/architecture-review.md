@@ -14,7 +14,7 @@
 3. [development-roadmap.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/development-roadmap.md)
 *(Cross-checked against the official PS-081 PDF brief, [module-1-design.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/module-1-design.md), [module-2-design.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/module-2-design.md), and legacy Week 1 docs.)*
 
-**Review Status:** Week 1 Design & Consistency Review Only — **No application code created; Week 2 not started.**
+**Review Status:** Historical Week 1 Design Review — **All 12 findings (`AR-01`–`AR-12`) reconciled in Milestones `M1`–`M6`** (`shared/config/`, `shared/interfaces/`, `application/main.py`, `tests/{shared,integration,end_to_end}/`, split `apply_bill_credit_offset` + `record_payment`, reconciled `data-dictionary.md`).
 
 ---
 

@@ -8,7 +8,7 @@
 2. **Edwin Sam Liju** (`2460362`) — Owner: **Module 2 (Annual Settlement, Subsidy and Payment Engine)**
 - *(Evan Devanand P A – `2460365` is officially removed; zero work assigned.)*
 
-**Current Checkpoint:** **Week 1 Completed (Design, Architecture & Integration Plan Ready — Awaiting User Authorization for Phase 1)**
+**Current Checkpoint:** **Historical Week 1 Roadmap (Superseded by [docs/complete-development-plan.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/complete-development-plan.md) and [docs/task-tracking.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/task-tracking.md); Milestones `M1`–`M5` Completed & Verified)**
 
 ---
 

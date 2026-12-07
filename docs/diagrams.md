@@ -2,8 +2,8 @@
 
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
-**Document Status:** Complete (Week 1 Design Phase)  
-**Consistency Standard:** Fully aligned with `docs/assignment-understanding.md`, `docs/business-rules.md`, `docs/system-workflow.md`, `docs/architecture.md`, `docs/data-dictionary.md`, and `docs/module-ownership.md`.  
+**Document Status:** Reconciled to Implemented Two-Module System (`M1`–`M6`; Architecture & ER diagrams updated to `Decimal`, `application/main.py`, and separated `MonthlyBillRecord` / `PaymentAdjustmentRecord` / `CreditLedgerState` records)  
+**Consistency Standard:** Aligned with [architecture.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/architecture.md), [data-dictionary.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/data-dictionary.md), [integration-contract.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/integration-contract.md), and [module-ownership.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/module-ownership.md).
 
 ---
 
@@ -98,18 +98,18 @@ Shows the two-module software architecture, team member ownership boundaries, `s
 ```mermaid
 graph TB
     INPUT["data/input/ — DISCOM Command Files (Zero UI)"]
-    APP["application/ — cli.py, command_parser.py, orchestrator.py, report_formatter.py"]
+    APP["application/ — main.py, command_parser.py, orchestrator.py, report_formatter.py"]
 
     subgraph SHARED ["shared/ — Shared Contract & Types (Single Source of Truth)"]
-        S_CORE["models.py (Frozen DTOs) · validators.py · config.py & rates.py<br/>precision.py (Decimal) · enums.py · interfaces.py (Protocols) · exceptions.py"]
+        S_CORE["models/ (Frozen DTOs, Enums, IDs) · validators/ · config/ (ps081_rules.json, periods)<br/>config/precision.py (Decimal) · interfaces/ (Protocols) · exceptions/"]
     end
 
     subgraph M1 ["Module 1: modules/module_1_metering_billing/ — Dinesh Babu R S (2460360)"]
         M1_CONS["consumer/ & installation/<br/>(Registration, Links & Non-Solar)"]
         M1_VAL["meter_readings/<br/>(Valid/Dup/Missing/BR-10 PF & Avg)"]
         M1_NET["net_metering/<br/>(Cap FORFEITED, Net & Bank — BR-01, 03, 05)"]
-        M1_BILL["billing/<br/>(Fixed, Slabs & Duty — BR-02, 04, 07)"]
-        M1_SVC["services/ (Facade + History Store) + tests/"]
+        M1_BILL["billing/<br/>(Fixed, Slabs, Duty, Repo & Formatter — BR-02, 04, 07)"]
+        M1_SVC["engine.py (MeteringBillingProtocol) + tests/ (21)"]
         M1_CONS --> M1_VAL --> M1_NET --> M1_BILL --> M1_SVC
     end
 
@@ -118,7 +118,7 @@ graph TB
         M2_CRED["credits/<br/>(Non-Cash Balance, Rollover & Int. Ban — BR-12)"]
         M2_SUB["subsidy/<br/>(Tiers, 90d Window, 10% Lapse & 30d Tranche — BR-08, 09)"]
         M2_PAY["payments/<br/>(Validation, Dup Guard, 15d Grace, 1.5% Int. — BR-11)"]
-        M2_REP["reports/ & services/<br/>(Credit Notes, Schedules, Validator & Facade) + tests/"]
+        M2_REP["reports/, boundary_validator.py & engine.py + tests/ (24)"]
         M2_SET --> M2_CRED --> M2_PAY --> M2_REP
         M2_SUB --> M2_REP
     end
@@ -143,106 +143,128 @@ Defines the relational data entities, primary/foreign keys, cardinality, and fie
 
 ```mermaid
 erDiagram
-    CONSUMER ||--o| SOLAR_INSTALLATION : "installs"
-    CONSUMER ||--o{ METER_READING : "records"
-    CONSUMER ||--o{ MONTHLY_BILL_LEDGER : "billed_to"
-    CONSUMER ||--o{ ANNUAL_SETTLEMENT : "receives"
-    CONSUMER ||--o{ SUBSIDY_RECORD : "claims"
-    CONSUMER ||--o{ PAYMENT_RECORD : "submits"
+    CONSUMER_RECORD ||--o| SOLAR_INSTALLATION_RECORD : "installs"
+    CONSUMER_RECORD ||--o{ VALIDATED_READING_RECORD : "records"
+    CONSUMER_RECORD ||--o{ MONTHLY_BILL_RECORD : "billed_to"
+    CONSUMER_RECORD ||--o{ ANNUAL_SETTLEMENT_RECORD : "receives"
+    CONSUMER_RECORD ||--o{ CREDIT_LEDGER_STATE : "tracks"
+    CONSUMER_RECORD ||--o{ SUBSIDY_RECORD : "claims"
+    CONSUMER_RECORD ||--o{ PAYMENT_ADJUSTMENT_RECORD : "submits"
 
-    SOLAR_INSTALLATION ||--o| SUBSIDY_RECORD : "qualifies"
-    METER_READING ||--|| MONTHLY_BILL_LEDGER : "generates"
-    MONTHLY_BILL_LEDGER ||--o{ PAYMENT_RECORD : "settles"
-    ANNUAL_SETTLEMENT ||--o{ MONTHLY_BILL_LEDGER : "offsets"
+    SOLAR_INSTALLATION_RECORD ||--o| SUBSIDY_RECORD : "qualifies"
+    VALIDATED_READING_RECORD ||--|| MONTHLY_BILL_RECORD : "generates"
+    MONTHLY_BILL_RECORD ||--|| PAYMENT_ADJUSTMENT_RECORD : "adjusted_by"
+    ANNUAL_SETTLEMENT_RECORD ||--o{ CREDIT_LEDGER_STATE : "funds"
 
-    CONSUMER {
+    CONSUMER_RECORD {
         string consumer_id PK
         string consumer_name
         string category "domestic | commercial"
-        float sanctioned_load_kw
+        Decimal sanctioned_load_kw
         date connection_date
+        boolean has_solar
     }
 
-    SOLAR_INSTALLATION {
+    SOLAR_INSTALLATION_RECORD {
         string installation_id PK
         string consumer_id FK
-        float capacity_kwp
+        Decimal capacity_kwp
         date commissioning_date
         boolean subsidy_eligible
     }
 
-    METER_READING {
+    VALIDATED_READING_RECORD {
         string reading_id PK
         string consumer_id FK
         int billing_year
         int billing_month
-        float import_kwh
-        float export_kwh
-        boolean is_valid
-        boolean is_estimated
-        float effective_export_kwh
-        float forfeited_kwh
+        Decimal raw_import_kwh
+        Decimal raw_export_kwh
+        Decimal validated_import_kwh
+        Decimal validated_export_kwh
+        string validation_status
+        Decimal effective_export_kwh
+        Decimal forfeited_kwh
+        string export_cap_status
     }
 
-    MONTHLY_BILL_LEDGER {
-        string ledger_id PK
+    MONTHLY_BILL_RECORD {
+        string bill_id PK
         string consumer_id FK
         string reading_id FK
         int billing_month
         int billing_year
-        float opening_bank_kwh
-        float net_units_kwh
-        float bank_drawn_kwh
-        float surplus_banked_kwh
-        float closing_bank_kwh
-        float net_billed_units
-        float fixed_charge_rs
-        float energy_charge_rs
-        float duty_rs
-        float total_bill_rs
-        float credit_offset_rs
-        float net_payable_rs
+        string settlement_year
+        Decimal opening_bank_kwh
+        Decimal net_units_kwh
+        Decimal bank_drawn_kwh
+        Decimal surplus_banked_kwh
+        Decimal closing_bank_kwh
+        Decimal net_billed_units_kwh
+        Decimal billing_capacity_kw
+        Decimal fixed_charge_rs
+        Decimal energy_charge_rs
+        Decimal duty_base_rs
+        Decimal electricity_duty_rs
+        Decimal gross_bill_rs
         date bill_date
         date due_date
     }
 
-    ANNUAL_SETTLEMENT {
+    ANNUAL_SETTLEMENT_RECORD {
         string settlement_id PK
         string consumer_id FK
         string settlement_year
-        float march_bank_kwh
-        float feed_in_tariff_rate "Rs 3.00"
-        float credit_note_amount
-        float credit_balance_remaining
+        Decimal march_bank_kwh
+        Decimal feed_in_tariff_rate_rs "Rs 3.00"
+        Decimal credit_note_amount_rs
+        boolean credit_note_issued
+        boolean bank_reset_confirmed
         date settlement_date
+    }
+
+    CREDIT_LEDGER_STATE {
+        string consumer_id FK
+        int billing_year
+        int billing_month
+        Decimal opening_credit_rs
+        Decimal credit_added_rs
+        Decimal credit_applied_to_bill_rs
+        Decimal closing_credit_rs
     }
 
     SUBSIDY_RECORD {
         string subsidy_id PK
         string installation_id FK
         string consumer_id FK
-        float solar_capacity_kwp
-        float base_subsidy_rs
+        Decimal capacity_kwp
+        Decimal base_subsidy_rs
         date commissioning_date
         date inspection_date
-        string inspection_result "PASS | FAIL"
+        string inspection_result "PASS | FAIL | PENDING"
         int days_to_inspection
         boolean is_lapsed
-        float penalty_deduction_rs
-        float final_subsidy_rs
-        date disbursement_date
-        string disbursement_status
+        Decimal penalty_deduction_rs
+        Decimal final_subsidy_rs
+        date scheduled_disbursement_date
+        string status
     }
 
-    PAYMENT_RECORD {
+    PAYMENT_ADJUSTMENT_RECORD {
         string payment_id PK
-        string ledger_id FK
+        string bill_id FK
         string consumer_id FK
+        string settlement_year
         date payment_date
-        float amount_paid
+        Decimal credit_offset_applied_rs
+        Decimal bill_principal_after_credit_rs
         int days_late
-        float late_interest_rs
-        float credit_applied_rs
+        Decimal late_interest_base_rs
+        Decimal late_interest_rs
+        Decimal total_payable_rs
+        Decimal amount_paid_rs
+        Decimal outstanding_balance_rs
+        string payment_status
     }
 ```
 

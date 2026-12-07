@@ -1,0 +1,50 @@
+{
+  "consumers": [
+    {
+      "consumer_id": "C101",
+      "consumer_name": "Asha Nair",
+      "category": "domestic",
+      "sanctioned_load_kw": "3.0",
+      "connection_date": "2024-05-01"
+    },
+    {
+      "consumer_id": "C102",
+      "consumer_name": "Vikram Rao",
+      "category": "domestic",
+      "sanctioned_load_kw": "2.0",
+      "connection_date": "2024-06-01"
+    },
+    {
+      "consumer_id": "C103",
+      "consumer_name": "Meera Grid-Only",
+      "category": "domestic",
+      "sanctioned_load_kw": "2.0",
+      "connection_date": "2024-07-01"
+    }
+  ],
+  "installations": [
+    {
+      "installation_id": "SOL-101",
+      "consumer_id": "C101",
+      "capacity_kwp": "3.0",
+      "commissioning_date": "2025-04-01",
+      "subsidy_eligible": true
+    },
+    {
+      "installation_id": "SOL-102",
+      "consumer_id": "C102",
+      "capacity_kwp": "4.0",
+      "commissioning_date": "2025-04-01",
+      "subsidy_eligible": true
+    }
+  ],
+  "readings": [
+    { "consumer_id": "C101", "year": 2025, "month": 4, "import": "120", "export": "220" },
+    { "consumer_id": "C101", "year": 2025, "month": 5, "import": "180", "export": "240" },
+    { "consumer_id": "C101", "year": 2025, "month": 6, "import": "200", "export": "210" },
+    { "consumer_id": "C101", "year": 2025, "month": 7, "import": "250", "export": "800" },
+    { "consumer_id": "C101", "year": 2025, "month": 8, "import": "400", "export": "100" },
+    { "consumer_id": "C102", "year": 2025, "month": 4, "import": "200", "export": "350" },
+    { "consumer_id": "C103", "year": 2025, "month": 4, "import": "150", "export": "0" }
+  ]
+}

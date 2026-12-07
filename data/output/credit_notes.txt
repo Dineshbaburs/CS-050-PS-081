@@ -1,0 +1,11 @@
+==============================================================
+ANNUAL SETTLEMENT CREDIT NOTE — SET:C301:2025-2026
+Consumer           : C301
+Settlement Year    : 2025-2026
+Settlement Date    : 2026-03-31
+March Bank Balance : 200 kWh
+Feed-in Tariff     : Rs 3.00/kWh
+Credit Note Amount : Rs 600.00
+Settlement Mode    : NON-CASH CREDIT NOTE (Future Bill Offset Only)
+April 1 Bank Reset : YES (Effective 1 April)
+==============================================================

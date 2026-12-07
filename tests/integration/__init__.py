@@ -1,0 +1,1 @@
+"""Cross-module integration tests covering Module 1 <-> shared <-> Module 2."""

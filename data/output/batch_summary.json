@@ -1,0 +1,9 @@
+{
+  "consumers_registered": 1,
+  "installations_registered": 1,
+  "ledgers_generated": 2,
+  "settlements_processed": 1,
+  "subsidies_evaluated": 1,
+  "error_count": 0,
+  "errors": []
+}

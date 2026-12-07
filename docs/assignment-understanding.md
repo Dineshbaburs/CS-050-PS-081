@@ -5,7 +5,7 @@
 **Project Name:** Rooftop Solar Net-Metering and Subsidy Settlement Engine  
 **Domain:** Energy – Rooftop Solar  
 **Difficulty:** Medium-High  
-**Phase:** Week 1 – Design and Planning  
+**Phase:** Requirements Analysis Baseline *(Reconciled Across `M1`–`M6` Implementation & Verification)*  
 **Target Organization / System:** Back-end engine for an Electricity Distribution Company (DISCOM)  
 **Interface Type:** Command-file driven; strictly no User Interface (UI)  
 **Primary Source of Truth:** Official PS-081 Assignment Brief (`Capstone Project Assignment – Team CS-050 – PS-081_ Rooftop Solar Net-Metering and Subsidy Settlement Engine.pdf`)

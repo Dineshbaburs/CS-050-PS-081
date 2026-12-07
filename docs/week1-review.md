@@ -3,7 +3,7 @@
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
 **Review Date:** 2026-11-21  
-**Phase Under Review:** Week 1 – Design and Planning  
+**Phase Under Review:** Week 1 – Design and Planning *(Historical Snapshot; `M1`–`M5` Implementation & QA Subsequently Completed — see [docs/final-test-report.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/final-test-report.md))*  
 **Auditors:** Dinesh Babu R S (2460360) & Edwin Sam Liju (2460362)  
 **Evaluation Standard:** 10 SECONDS PS-081 Assignment Brief & Antigravity Planning Framework  
 

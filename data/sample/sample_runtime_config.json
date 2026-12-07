@@ -1,0 +1,64 @@
+{
+  "tariff": {
+    "domestic_slabs": [
+      { "up_to_kwh": "100", "rate_rs": "4.00" },
+      { "up_to_kwh": "200", "rate_rs": "5.50" },
+      { "up_to_kwh": "300", "rate_rs": "7.00" },
+      { "up_to_kwh": null, "rate_rs": "8.00" }
+    ],
+    "commercial_flat_rate_rs": "9.00",
+    "domestic_fixed_rate_rs": "50.00",
+    "commercial_fixed_rate_rs": "150.00",
+    "domestic_duty_rate": "0.09",
+    "commercial_duty_rate": "0.06",
+    "ec02_zero_billed_duty_policy": "pre_drawdown_slab_charge"
+  },
+  "validation": {
+    "plant_capacity_factor": "0.25",
+    "hours_per_day": "24",
+    "estimation_window_months": 3,
+    "estimation_target_fields": "import_and_export",
+    "early_month_fallback_policy": "average_available",
+    "missing_reading_policy": "raise_error",
+    "non_solar_nonzero_export_policy": "reject"
+  },
+  "net_metering": {
+    "settlement_start_month": 4,
+    "settlement_end_month": 3,
+    "capacity_cap_ratio": "1.00",
+    "apply_cap_to_estimated_readings": true
+  },
+  "settlement": {
+    "feed_in_tariff_rs": "3.00",
+    "settlement_month": 3,
+    "credit_note_non_cash": true,
+    "suppress_zero_credit_note": true,
+    "multi_year_credit_rollover": true
+  },
+  "subsidy": {
+    "scheme_effective_month": 4,
+    "scheme_effective_day": 1,
+    "tier1_max_kw": "2",
+    "tier1_rate_per_kw_rs": "30000",
+    "tier2_max_kw": "3",
+    "tier2_rate_per_kw_rs": "18000",
+    "max_subsidy_cap_rs": "78000",
+    "inspection_window_days": 90,
+    "lapse_refiling_penalty_rate": "0.10",
+    "disbursement_delay_days": 30,
+    "prior_year_subsidy_policy": "pending_manual_rate",
+    "require_eligible_flag": true
+  },
+  "payment": {
+    "grace_period_days": 15,
+    "monthly_interest_rate": "0.015",
+    "proration_denominator_policy": "30_days",
+    "late_day_count_start_policy": "from_due_date"
+  },
+  "precision": {
+    "currency_decimal_places": 2,
+    "kwh_decimal_places": 4,
+    "rounding_mode": "ROUND_HALF_UP",
+    "bill_date_derivation_policy": "month_end"
+  }
+}

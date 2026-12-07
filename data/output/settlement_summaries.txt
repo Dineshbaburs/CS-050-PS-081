@@ -1,0 +1,12 @@
+==============================================================
+MODULE 2 SETTLEMENT & PAYMENT SUMMARY — C301
+Annual Settlements : 1 (Credits Issued: Rs 600.00)
+Credit Ledger Rows : 3 | Active Credit Balance: Rs 0.00
+Bills Tracked      : 2
+  Gross Bills Sum  : Rs 1,035.75
+  Credit Offsets   : Rs 600.00
+  Late Interest    : Rs 0.00
+  Total Payable    : Rs 435.75
+  Amount Paid      : Rs 0.00
+  Outstanding Bal. : Rs 435.75
+==============================================================

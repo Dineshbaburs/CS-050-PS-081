@@ -3,8 +3,8 @@
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
 **Team Composition:** Exactly 2 Members  
-**Document Status:** Complete (Week 1 Design Phase)  
-**Implementation Phase:** Week 1 Planning Only (No implementation code permitted)  
+**Document Status:** Reconciled to Implemented Two-Module Architecture (`M1`–`M6`)  
+**Implementation Phase:** Complete & Verified (`shared/`, `modules/module_1_metering_billing/`, `modules/module_2_settlement_subsidy/`, `application/`, `73/73` pytest passing)  
 
 ---
 
@@ -41,7 +41,7 @@ The workload is split evenly across functional boundaries to ensure that both me
 - **Inputs:** Raw input dictionaries / parameters.
 - **Outputs:** Structured, validated data objects.
 - **Dependencies:** Standard library (`dataclasses`, `datetime`, `typing`, `enum`).
-- **Files Expected During Implementation:** `src/models/entities.py`, `src/models/enums.py`.
+- **Implemented Files:** `shared/models/{enums,identifiers,inputs,records}.py`, `shared/config/`, `shared/validators/`, `shared/exceptions/`, `shared/interfaces/`.
 
 ---
 
@@ -55,7 +55,7 @@ The workload is split evenly across functional boundaries to ensure that both me
 - **Inputs:** Consumer and installation command/input files.
 - **Outputs:** In-memory registry of consumer and installation objects.
 - **Dependencies:** `models`.
-- **Files Expected During Implementation:** `src/services/consumer_service.py`.
+- **Implemented Files:** `modules/module_1_metering_billing/consumer/{manager,repository}.py`, `modules/module_1_metering_billing/installation/{manager,repository}.py`.
 
 ---
 
@@ -70,7 +70,7 @@ The workload is split evenly across functional boundaries to ensure that both me
 - **Inputs:** Raw monthly meter reading records, solar capacity from `consumer_installation`.
 - **Outputs:** Validated and estimated monthly meter reading stream tagged with audit flags.
 - **Dependencies:** `models`, `consumer_installation`.
-- **Files Expected During Implementation:** `src/services/meter_reading_service.py`, `src/validators/plausibility.py`.
+- **Implemented Files:** `modules/module_1_metering_billing/meter_readings/{plausibility,estimator,manager,repository}.py`.
 
 ---
 
@@ -85,7 +85,7 @@ The workload is split evenly across functional boundaries to ensure that both me
 - **Inputs:** Validated meter readings from `meter_reading`, sanctioned load and solar capacity from `consumer_installation`, opening bank balance.
 - **Outputs:** Net billed units, units drawn, surplus banked, closing bank balance, forfeited units.
 - **Dependencies:** `models`, `consumer_installation`, `meter_reading`.
-- **Files Expected During Implementation:** `src/services/net_metering_service.py`.
+- **Implemented Files:** `modules/module_1_metering_billing/net_metering/{capacity_cap,banking,manager}.py`.
 
 ---
 
@@ -100,7 +100,7 @@ The workload is split evenly across functional boundaries to ensure that both me
 - **Inputs:** Net billed units from `net_metering`, consumer profile from `consumer_installation`.
 - **Outputs:** Breakdown of fixed charge, energy charge, electricity duty, and gross bill amount.
 - **Dependencies:** `models`, `consumer_installation`, `net_metering`.
-- **Files Expected During Implementation:** `src/services/billing_service.py`.
+- **Implemented Files:** `modules/module_1_metering_billing/billing/{fixed_charge,tariff_slabs,electricity_duty,calculator,repository,formatter}.py`, `modules/module_1_metering_billing/engine.py`.
 
 ---
 
@@ -116,7 +116,7 @@ The workload is split evenly across functional boundaries to ensure that both me
 - **Inputs:** March closing bank balance from `net_metering`, billing month.
 - **Outputs:** Annual Settlement Credit Note record, updated credit balance, 1 April bank reset.
 - **Dependencies:** `models`, `net_metering`.
-- **Files Expected During Implementation:** `src/services/annual_settlement_service.py`.
+- **Implemented Files:** `modules/module_2_settlement_subsidy/annual_settlement/{calculator,manager,repository}.py`, `modules/module_2_settlement_subsidy/credits/{manager,repository}.py`.
 
 ---
 
@@ -132,7 +132,7 @@ The workload is split evenly across functional boundaries to ensure that both me
 - **Inputs:** Installation specifications from `consumer_installation`, technical inspection records.
 - **Outputs:** Approved subsidy amount, penalty deduction, scheduled disbursement date, status.
 - **Dependencies:** `models`, `consumer_installation`.
-- **Files Expected During Implementation:** `src/services/subsidy_service.py`.
+- **Implemented Files:** `modules/module_2_settlement_subsidy/subsidy/{eligibility,calculator,inspection,manager,repository}.py`.
 
 ---
 
@@ -147,7 +147,7 @@ The workload is split evenly across functional boundaries to ensure that both me
 - **Inputs:** Bill generation date, payment date, billed energy and fixed charges, credit note balance.
 - **Outputs:** Days late, late interest accrued, net payable, credit offset applied.
 - **Dependencies:** `models`, `billing`, `annual_settlement`.
-- **Files Expected During Implementation:** `src/services/payment_service.py`.
+- **Implemented Files:** `modules/module_2_settlement_subsidy/payments/{interest,manager,repository}.py`, `modules/module_2_settlement_subsidy/engine.py`.
 
 ---
 
@@ -162,7 +162,7 @@ The workload is split evenly across functional boundaries to ensure that both me
 - **Inputs:** Consolidated results from all billing, settlement, and subsidy modules.
 - **Outputs:** Formatted report files and command-line standard outputs.
 - **Dependencies:** `models`, `billing`, `annual_settlement`, `subsidy`, `payment`.
-- **Files Expected During Implementation:** `src/reports/ledger_generator.py`, `src/reports/credit_note_printer.py`, `src/reports/subsidy_schedule_printer.py`.
+- **Implemented Files:** `modules/module_2_settlement_subsidy/reports/{credit_note_report,subsidy_schedule_report,summary_report}.py`, `application/report_formatter.py`, `application/main.py`.
 
 ---
 

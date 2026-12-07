@@ -2,285 +2,131 @@
 
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
-**Document Status:** Complete (Week 1 Design Phase)  
-**Proposed Language:** Python 3.11+ (Standard Library + pytest for testing)  
-**Architecture Pattern:** Layered Modular Pipeline (Command-File Driven)  
-**Target Audience:** Two-member student team (Dinesh Babu R S & Edwin Sam Liju), faculty evaluators, and viva examiners  
+**Document Status:** Reconciled to Implemented System (`M1`–`M6`)  
+**Language & Toolchain:** Python 3.11+ (Standard Library `decimal`, `dataclasses`, `datetime`, `calendar`, `json`, `argparse` + `pytest` for verification)  
+**Architecture Pattern:** 4-Layer Modular Engine with Dependency Inversion & In-Memory Repositories  
+**Authors & Owners:** **Dinesh Babu R S (`2460360`)** & **Edwin Sam Liju (`2460362`)** *(Evan Devanand P A removed)*
 
 ---
 
 ## 1. Architecture Overview
 
-The software architecture for **PS-081** is deliberately designed to be clean, modular, and beginner-friendly, strictly avoiding over-engineered frameworks, microservices, external databases, or web stacks. 
+The implemented system for **PS-081** separates domain responsibilities cleanly across **four acyclic layers**, avoiding web frameworks, ORMs, external databases, or hardcoded business assumptions:
 
-The application is structured as a **Layered Modular Pipeline** operating in three distinct tiers:
-1. **Data Ingestion & Master Management Layer:** Reads and validates input files, registering consumer and solar installation records.
-2. **Core Domain & Calculation Engine Layer:** Implements pure, deterministic domain logic (plausibility validation, capacity capping, energy banking, slab tariffs, electricity duty, annual settlement, and subsidy rules).
-3. **Settlement, Payment & Output Layer:** Manages non-cash credit notes, payment records with late interest, and outputs formatted monthly ledgers, annual credit notes, and subsidy schedules.
+1. **Foundation & Contract Layer (`shared/`):** Shared immutable DTOs (`ConsumerRecord`, `SolarInstallationRecord`, `ValidatedReadingRecord`, `MonthlyBillRecord`, `AnnualSettlementRecord`, `CreditLedgerState`, `SubsidyRecord`, `PaymentAdjustmentRecord`, `MonthlyConsumerLedger`), canonical Enums, ID formatters, `Decimal` precision helpers, calendar/period rules, common validators, structured exceptions (`SolarEngineError` hierarchy), `Protocol` contracts (`MeteringBillingProtocol`, `SettlementSubsidyProtocol`), and externalized JSON rule configuration ([ps081_rules.json](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/config/ps081_rules.json)). Contains **zero calculation workflows**.
+2. **Module 1 — Solar Metering & Billing Engine ([modules/module_1_metering_billing/](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/modules/module_1_metering_billing/README.md), Owner: Dinesh Babu R S):** Independent engine owning consumer/solar registration, `BR-10` meter plausibility & 3-month accepted rolling estimation, `BR-05` capacity cap & forfeiture logging, `BR-01`/`BR-03` monthly energy banking + April reset, and `BR-02`/`BR-04`/`BR-07` fixed charges, slab tariffs, and statutory electricity duty.
+3. **Module 2 — Annual Settlement, Subsidy & Payment Engine ([modules/module_2_settlement_subsidy/](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/modules/module_2_settlement_subsidy/README.md), Owner: Edwin Sam Liju):** Independent engine consuming Module 1 boundary DTOs (`ConsumerRecord`, `SolarInstallationRecord`, `MonthlyBillRecord`) via `boundary_validator.py` without duplicating upstream billing logic. Owns `BR-06` March settlement & non-cash credit notes, `BR-12` credit balance rollover, `BR-08`/`BR-09` central capital subsidies & 90-day inspection timelines, `BR-11` payment tracking & 1.5%/mo simple late interest (excluding duty & credit offsets), and module settlement reports.
+4. **Application & Orchestration Layer ([application/](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/application/main.py), Shared):** CLI entry point (`application/main.py`), dual-format batch parser (`command_parser.py` supporting JSON & pipe-delimited command files), chronological multi-consumer workflow runner (`orchestrator.py`), and calculation-free report formatter (`report_formatter.py`) writing console summaries and `data/output/` files.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                 Input Layer (Command Files)                 │
-└──────────────────────────────┬──────────────────────────────┘
-                               │
-┌──────────────────────────────▼──────────────────────────────┐
-│           Core Modules (Pure Python Domain Logic)           │
-│  ┌────────────────────────┐    ┌─────────────────────────┐  │
-│  │ consumer_installation  │    │      meter_reading      │  │
-│  └───────────┬────────────┘    └────────────┬────────────┘  │
-│              │                              │               │
-│              └──────────────┬───────────────┘               │
-│                             │                               │
-│              ┌──────────────▼───────────────┐               │
-│              │         net_metering         │               │
-│              └──────────────┬───────────────┘               │
-│                             │                               │
-│              ┌──────────────▼───────────────┐               │
-│              │           billing            │               │
-│              └──────────────┬───────────────┘               │
-│                             │                               │
-│              ┌──────────────┴───────────────┐               │
-│              │                              │               │
-│     ┌────────▼──────────┐         ┌─────────▼─────────┐     │
-│     │ annual_settlement │         │      subsidy      │     │
-│     └────────┬──────────┘         └─────────┬─────────┘     │
-│              │                              │               │
-│              └──────────────┬───────────────┘               │
-│                             │                               │
-│              ┌──────────────▼───────────────┐               │
-│              │           payment            │               │
-│              └──────────────┬───────────────┘               │
-└─────────────────────────────┼───────────────────────────────┘
-                              │
-┌─────────────────────────────▼───────────────────────────────┐
-│              Output Layer (ledger_reporting)                │
-│   • Monthly Ledgers  • Credit Notes  • Subsidy Schedules    │
-└─────────────────────────────────────────────────────────────┘
+```text
+data/input/ & data/sample/  (Command files, JSON batches & runtime rule overrides)
+              │
+              ▼
+application/  (main.py · command_parser.py · orchestrator.py · report_formatter.py)
+   ├── Calls MeteringBillingProtocol ────► modules/module_1_metering_billing/ (Dinesh)
+   │                                         ├── consumer/       (manager, repository)
+   │                                         ├── installation/   (manager, repository)
+   │                                         ├── meter_readings/ (plausibility, estimator, manager, repo)
+   │                                         ├── net_metering/   (capacity_cap, banking, manager)
+   │                                         ├── billing/        (fixed_charge, slabs, duty, calc, repo, formatter)
+   │                                         └── engine.py       (Module1MeteringBillingEngine)
+   │
+   └── Passes Immutable Shared DTOs ─────► modules/module_2_settlement_subsidy/ (Edwin)
+                                             ├── annual_settlement/ (calculator, manager, repository)
+                                             ├── credits/           (manager, repository)
+                                             ├── subsidy/           (eligibility, calc, inspection, manager, repo)
+                                             ├── payments/          (interest, manager, repository)
+                                             ├── reports/           (credit_note, subsidy_schedule, summary)
+                                             ├── boundary_validator.py
+                                             └── engine.py          (Module2SettlementSubsidyEngine)
+              ▲                                      ▲
+              └────────────── shared/ ───────────────┘
+          (exceptions · config · models · validators · interfaces)
 ```
 
 ---
 
-## 2. Responsibilities of Each Module
+## 2. Strictly Enforced Architectural Guarantees
 
-The system is partitioned into eight focused modules, each mapping directly to assignments requirements:
+### 2.1 Acyclic Module Isolation
+- `shared/` depends **only** on Python stdlib (`exceptions -> config -> models -> validators -> interfaces`).
+- `modules/module_1_metering_billing/` imports **only** `shared/` and stdlib. Never imports `module_2_settlement_subsidy` or `application`.
+- `modules/module_2_settlement_subsidy/` imports **only** `shared/` and stdlib. Never imports `module_1_metering_billing` or `application`.
+- `application/` imports **only** `shared/` plus the two public engine classes (`Module1MeteringBillingEngine`, `Module2SettlementSubsidyEngine`), never reaching into internal repositories or calculators.
+- Verified automatically by unit, integration, and end-to-end static AST import tests (`modules/module_2_settlement_subsidy/tests/test_contract_validation.py`, `tests/end_to_end/test_cli_and_workflow.py`).
 
-### Module 1: `consumer_installation` (Consumer & Solar Installation Management)
-- **Primary Owner:** Dinesh Babu R S
-- **Responsibilities:**
-  - Loads, stores, and validates consumer profile records (category `domestic` / `commercial`, sanctioned load in kW, connection date).
-  - Loads, stores, and validates solar installation records (solar capacity in kWp, commissioning date, subsidy eligibility).
-  - Provides query functions to retrieve prosumer specifications by `consumer_id`.
+### 2.2 Externalized Rules & Explicit Ambiguity Guards (`ps081_rules.json`)
+- Confirmed statutory parameters from the PS-081 brief (`Rs 4.00/5.50/7.00/8.00`, `Rs 9.00`, `Rs 50/150`, `9%/6%`, `0.25`, `Rs 3.00`, `Rs 30k/18k/78k`, `90d`, `10%`, `30d`, `15d`, `1.5%`) live inside [shared/config/ps081_rules.json](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/config/ps081_rules.json) and load into frozen dataclasses via `load_engine_config()`.
+- Unconfirmed policy choices in the brief (`bill_date_derivation_policy`, `ec02_zero_billed_duty_policy`, `estimation_target_fields`, `early_month_fallback_policy`, `missing_reading_policy`, `non_solar_nonzero_export_policy`, `apply_cap_to_estimated_readings`, `prior_year_subsidy_policy`, `require_eligible_flag`, `proration_denominator_policy`, `late_day_count_start_policy`, `multi_year_credit_rollover`) remain explicitly `null` in the default config and trigger `require_resolved_policy(...) -> UnresolvedRuleError` rather than silently guessing unverified behavior.
+- Runtime overrides (such as [data/sample/sample_runtime_config.json](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/data/sample/sample_runtime_config.json)) supply explicit selections without editing Python code.
 
-### Module 2: `meter_reading` (Meter Reading Ingestion & Validation)
-- **Primary Owner:** Dinesh Babu R S
-- **Responsibilities:**
-  - Ingests monthly bidirectional meter reading records (import kWh, export kWh).
-  - Executes the 0.25 plant capacity factor plausibility check (`BR-10`):
-    $$\text{Max Plausible Export} = \text{Capacity (kWp)} \times 24 \times \text{Days} \times 0.25$$
-  - Flags implausible readings as `REJECTED_IMPLAUSIBLE`.
-  - Computes historical fallback estimations using the average of the last 3 accepted months.
-  - Maintains the history of accepted versus estimated readings.
+### 2.3 Separation of Pure Domain Formulas From State & I/O
+- Inside both modules, mathematical formulas live in pure stateless functions (`plausibility.py`, `estimator.py`, `capacity_cap.py`, `banking.py`, `fixed_charge.py`, `tariff_slabs.py`, `electricity_duty.py`, `calculator.py`, `eligibility.py`, `inspection.py`, `interest.py`).
+- State management lives in encapsulated per-domain repositories (`repository.py`), coordinated by managers (`manager.py`) and exposed through engine facades (`engine.py`).
+- Text/JSON formatting lives strictly in `application/report_formatter.py` and `modules/*/reports` / `formatter.py` with zero arithmetic recomputation.
 
-### Module 3: `net_metering` (Net Calculation, Capacity Cap & Banking)
-- **Primary Owner:** Dinesh Babu R S
-- **Responsibilities:**
-  - Enforces solar capacity cap (`BR-05`): If solar capacity $>$ sanctioned load, caps export at 100% of import and marks excess as `FORFEITED`.
-  - Calculates net units (`BR-01`): $\text{Net} = \text{Import} - \text{Effective Export}$.
-  - Manages surplus energy banking: deposits negative net energy into the bank.
-  - Manages banked unit drawdown (`BR-03`): draws banked units first before slab computation in positive-net months.
-  - Maintains running month-to-month bank balances.
-
-### Module 4: `billing` (Tariff Slabs, Fixed Charges & Electricity Duty)
-- **Primary Owner:** Dinesh Babu R S
-- **Responsibilities:**
-  - Calculates monthly fixed charges (`BR-04`) based on $\max(\text{Sanctioned Load}, \text{Solar Capacity})$.
-  - Evaluates energy charges (`BR-02`) on net billed units:
-    - Domestic progressive slabs (0–100, 101–200, 201–300, >300 kWh).
-    - Commercial flat rate of Rs 9.00/kWh.
-  - Computes statutory electricity duty (`BR-07`): 9% domestic, 6% commercial on energy charge.
-  - Calculates total monthly bill amount before credit adjustments.
-
-### Module 5: `annual_settlement` (March Settlement & Credit Notes)
-- **Primary Owner:** Edwin Sam Liju
-- **Responsibilities:**
-  - Detects the end of the settlement year (March billing cycle).
-  - Settles remaining banked units at the feed-in tariff of Rs 3.00/kWh (`BR-06`).
-  - Generates non-cash Credit Notes adjustable strictly against future electricity bills.
-  - Suppresses credit note generation if March banked units are 0.
-  - Resets the prosumer's banked energy balance to zero on 1 April.
-  - Tracks unutilized credit note balances across subsequent billing cycles (`BR-12`).
-
-### Module 6: `subsidy` (Subsidy Calculation, Inspection & Disbursement)
-- **Primary Owner:** Edwin Sam Liju
-- **Responsibilities:**
-  - Validates subsidy eligibility (domestic installations commissioned on or after 1 April) (`BR-08`).
-  - Computes tiered central subsidy: first 2 kW @ Rs 30,000/kW; 3rd kW @ Rs 18,000; capped at Rs 78,000.
-  - Evaluates inspection timelines (`BR-09`):
-    - Validates if inspection date $-$ commissioning date $\le 90$ days.
-    - If $> 90$ days, flags application as `LAPSED`, requiring re-filing with a 10% penalty reduction ($0.90 \times \text{Base Subsidy}$).
-  - Calculates disbursement date: exactly 30 days after inspection `PASS`.
-
-### Module 7: `payment` (Payment Tracking & Late Payment Interest)
-- **Primary Owner:** Edwin Sam Liju
-- **Responsibilities:**
-  - Records bill payment dates against generation dates.
-  - Enforces the 15-day grace period (`BR-11`).
-  - Computes prorated simple interest at 1.5% per month on unpaid energy and fixed charges when payment is delayed.
-  - Ensures credit notes offset energy, fixed charge, and duty, but **strictly never offset late-payment interest**.
-
-### Module 8: `ledger_reporting` (Output Formatting & Report Generation)
-- **Primary Owner:** Edwin Sam Liju
-- **Responsibilities:**
-  - Generates formatted monthly consumer ledgers showing import, export, banked units, billed units, charges, duty, and amounts.
-  - Formats and outputs annual settlement credit notes.
-  - Formats and outputs subsidy disbursement schedules.
-  - Formats audit exception reports for implausible readings, estimations, and forfeitures.
+### 2.4 Financial Precision & Persistence Choice
+- **Monetary & Unit Precision:** `decimal.Decimal` constructed strictly from string/int literals or validated numeric inputs (zero binary `float` literals in `shared/`, `modules/`, `application/`, verified by static AST scan tests).
+- **Storage Mechanism:** In-memory dictionary repositories inside each package rather than a relational database, matching PS-081's command-file batch architecture and keeping every unit test fast and mock-free.
 
 ---
 
-## 3. Inter-Module Communication
-
-- **In-Memory Data Transfer Objects (DTOs):** Modules communicate using clean, typed Python data structures (`dataclass` or `NamedTuple`).
-- **No Global Mutable State:** State is encapsulated within domain service classes or passed explicitly into calculation functions.
-- **Pure Functions for Calculations:** All tariff, banking, interest, and subsidy formulas are implemented as pure, deterministic functions that take inputs and return calculation result objects. This guarantees 100% testability with `pytest`.
-
----
-
-## 4. Data Flow Between Modules
-
-```
-[Master Input Data]
-       │
-       ▼
-[consumer_installation] ──(Consumer & Solar Specs)──┐
-                                                    │
-[Meter Reading Inputs]                              │
-       │                                            │
-       ▼                                            │
-[meter_reading] ────(Plausibility Validated Readings)─┤
-                                                    │
-                                                    ▼
-                                            [net_metering]
-                                                    │
-                           (Net Billed Units, Bank State, Forfeited)
-                                                    │
-                                                    ▼
-                                                [billing]
-                                                    │
-                                      (Fixed, Energy, Duty, Gross Bill)
-                                                    │
-                                                    ▼
-                                            [annual_settlement]
-                                                    │
-                                        (Credit Notes, March Reset)
-                                                    │
-                                                    ▼
-                                                [payment]
-                                                    │
-                                     (Late Interest, Bill Offsets)
-                                                    │
-                                                    ▼
-                                            [ledger_reporting]
-                                                    │
-                                                    ▼
-                                            [Output Ledgers]
-```
-
----
-
-## 5. Why This Architecture is Suitable for a College Capstone
-
-1. **Clear Division of Labor:** Exactly partitions into Dinesh's ownership (metering, validation, netting, billing) and Edwin's ownership (settlement, subsidy, payments, reporting).
-2. **Zero Framework Overhead:** Uses pure standard library Python 3.11 with no third-party web frameworks, ORMs, or database servers.
-3. **High Testability:** Every calculation module can be unit-tested in isolation using `pytest` without mocking complex databases.
-4. **Viva-Ready Clarity:** Evaluators can inspect any single module and immediately understand which business rule it executes. Live code modification during viva can be performed without breaking distant dependencies.
-
----
-
-## 6. Module Dependencies
-
-```
-consumer_installation: None (Foundation)
-meter_reading:         consumer_installation
-net_metering:          consumer_installation, meter_reading
-billing:               consumer_installation, net_metering
-annual_settlement:     consumer_installation, net_metering
-subsidy:               consumer_installation
-payment:               billing, annual_settlement
-ledger_reporting:      all modules (Consolidated output)
-```
-
----
-
-## 7. Modular Architecture Diagram (Mermaid)
+## 3. End-to-End Pipeline Sequence (`application/orchestrator.py`)
 
 ```mermaid
 classDiagram
     direction TB
 
-    class ConsumerInstallation {
+    class SolarApplicationRunner {
+        +module1: Module1MeteringBillingEngine
+        +module2: Module2SettlementSubsidyEngine
+        +run_batch(parsed: ParsedBatchInput) BatchExecutionResult
+    }
+
+    class MeteringBillingProtocol {
+        <<Protocol>>
         +register_consumer()
         +register_solar_installation()
-        +get_consumer()
-        +get_installation()
+        +process_monthly_reading()
+        +detect_missing_readings()
+        +get_bill_history()
+        +get_current_bank_balance()
+        +get_audit_events()
     }
 
-    class MeterReadingService {
-        +validate_reading()
-        +check_plausibility()
-        +estimate_from_history()
-    }
-
-    class NetMeteringService {
-        +apply_capacity_cap()
-        +calculate_net()
-        +draw_banked_units()
-        +add_surplus_to_bank()
-    }
-
-    class BillingEngine {
-        +calculate_fixed_charge()
-        +calculate_slab_energy_charge()
-        +calculate_commercial_charge()
-        +calculate_electricity_duty()
-    }
-
-    class AnnualSettlementService {
-        +process_march_settlement()
-        +generate_credit_note()
-        +reset_bank_april()
-        +track_credit_balance()
-    }
-
-    class SubsidyService {
-        +evaluate_eligibility()
-        +compute_tiered_subsidy()
-        +verify_inspection_timeline()
-        +schedule_disbursement()
-    }
-
-    class PaymentService {
+    class SettlementSubsidyProtocol {
+        <<Protocol>>
+        +evaluate_subsidy()
+        +apply_bill_credit_offset()
         +record_payment()
-        +calculate_late_interest()
-        +apply_credit_offset()
+        +process_march_settlement()
+        +get_credit_balance()
+        +format_credit_note_report()
+        +format_subsidy_schedule_report()
+        +format_settlement_summary_report()
     }
 
-    class LedgerReportingService {
-        +generate_monthly_ledger()
-        +generate_annual_credit_note()
-        +generate_subsidy_schedule()
-        +generate_audit_log()
-    }
-
-    MeterReadingService --> ConsumerInstallation : reads specs
-    NetMeteringService --> ConsumerInstallation : reads load & capacity
-    NetMeteringService --> MeterReadingService : gets validated readings
-    BillingEngine --> ConsumerInstallation : reads category & load
-    BillingEngine --> NetMeteringService : gets net billed units
-    AnnualSettlementService --> NetMeteringService : gets March bank balance
-    PaymentService --> BillingEngine : gets bill amounts
-    PaymentService --> AnnualSettlementService : adjusts credit notes
-    LedgerReportingService ..> BillingEngine : formats bills
-    LedgerReportingService ..> AnnualSettlementService : formats credit notes
-    LedgerReportingService ..> SubsidyService : formats subsidy
+    SolarApplicationRunner --> MeteringBillingProtocol : orchestrates M1
+    SolarApplicationRunner --> SettlementSubsidyProtocol : passes immutable DTOs to M2
+    MeteringBillingProtocol ..> SettlementSubsidyProtocol : decoupled via shared DTOs
 ```
+
+### Chronological Execution Order (Preventing Intra-March Credit Self-Offset)
+1. Register all consumers & solar installations in Module 1 (`CONSUME` -> `SOLAR`), preserving per-record validation failures as `BatchErrorRecord` entries in resilient mode (or halting under `--strict`).
+2. Group monthly periods chronologically (`(billing_year, billing_month)`). Within each period:
+   - Execute `module1.process_monthly_reading(reading)` -> returns `(ValidatedReadingRecord, MonthlyBillRecord)`.
+   - Execute `module2.apply_bill_credit_offset(bill)` -> applies **only pre-existing** credit balance (`BR-12`), preventing March's newly minted credit note from offsetting March's own bill.
+   - Process any payments received during or linked to that cycle via `module2.record_payment(bill, payment)` (evaluating 15-day grace, `1.5%/mo` interest excluding duty & credit offsets).
+   - If `bill.is_march_settlement_month` (`billing_month == 3`), execute `module2.process_march_settlement(bill)` **after** March billing & offset so the credit note starts accruing for April onward (`BR-06`).
+3. Evaluate central subsidies across registered installations & chronological inspection events (`module2.evaluate_subsidy(...)`, supporting `None -> PENDING`, initial `PASS`/`FAIL`, and `is_refiled=True` after Day 90 lapse).
+4. Detect missing monthly periods (`module1.detect_missing_readings(...)`), assemble consolidated read-only `MonthlyConsumerLedger` objects, and render all outputs via `application/report_formatter.py`.
+
+---
+
+## 4. Test Pyramid (`73` Automated Tests Total)
+
+- `tests/shared/` — **`17` tests**: `Decimal` bounds, period math, ID normalization, frozen DTO immutability, validator contracts, JSON config loading & `UnresolvedRuleError` guards.
+- `modules/module_1_metering_billing/tests/` — **`21` tests**: Consumers, installations (solar & non-solar), reading validation, Feb 28 PF (`0.25`), 3-month accepted rolling estimation, `C > L` capacity cap (`FORFEITED`), April bank reset, `EC-01`/`EC-02`/`EC-06`/`EC-09`/`EC-10`, duplicate/missing guards.
+- `modules/module_2_settlement_subsidy/tests/` — **`24` tests**: March settlement, zero-bank suppression (`EC-07`), multi-month credit rollover (`EC-08`), commercial/non-solar/`31 March` subsidy rules (`EC-03`/`04`/`05`/`14`), Day 90 vs 91 lapse + 10% penalty, `+30d` tranche, Day 15 vs 16 interest (`EC-11`/`12`), boundary contract validation & zero Module 1/float scan.
+- `tests/integration/` — **`5` tests**: Cross-module M1 -> M2 DTO handoffs, March sequencing, error resilience, missing field rejection.
+- `tests/end_to_end/` — **`6` tests**: CLI execution (`-m application.main` & `application/main.py`), output file generation, package isolation + zero-float AST audit, realistic 15-consumer / 10-solar / 180-reading / 6-implausible simulation, invalid/duplicate batch handling, strict mode fail-fast.

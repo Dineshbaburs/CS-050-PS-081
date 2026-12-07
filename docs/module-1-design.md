@@ -6,7 +6,7 @@
 **Module Folder:** `modules/module_1_metering_billing/`  
 **Module Name:** Solar Metering and Billing Engine  
 **Module Owner:** **Dinesh Babu R S – 2460360** (`dinesh.babu@btech.christuniversity.in`)  
-**Current Phase:** **Week 1 Design & Refinement Only** — *(No implementation code permitted until explicitly authorized after review of unclear requirements)*  
+**Current Phase:** **Reconciled to Implemented Module 1 (`M2` & `M6` Verified — `21/21` Module 1 Tests Passing)**  
 **Primary Source of Truth:** Official PS-081 Assignment Brief (`Capstone Project Assignment – Team CS-050 – PS-081_ Rooftop Solar Net-Metering and Subsidy Settlement Engine.pdf`), [module-division.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/module-division.md), and [integration-contract.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/integration-contract.md).
 
 > [!IMPORTANT]
@@ -83,27 +83,26 @@ modules/module_1_metering_billing/
 │   ├── __init__.py
 │   ├── capacity_cap.py                 # Pure BR-05 capacity cap & FORFEITED unit calculation
 │   ├── banking.py                      # Pure BR-01/BR-03/BR-06 net calculation, surplus deposit, priority drawdown, April reset
-│   └── bank_ledger.py                  # Tracks running closing bank balances & historical banking snapshots per consumer
+│   └── manager.py                      # Tracks running closing bank balances & chronological resets per consumer
 ├── billing/                            # Component 5: Monthly Tariff, Fixed Charges, Duty & Bill Assembly
 │   ├── __init__.py
 │   ├── fixed_charge.py                 # Pure BR-04 max(load, solar) fixed charge calculator
 │   ├── tariff_slabs.py                 # Pure BR-02 progressive domestic slabs & commercial flat rate functions
 │   ├── electricity_duty.py             # Pure BR-07 duty calculator + isolated EC-02 pre-drawdown slab hook
-│   └── calculator.py                   # Pure monthly gross bill assembler -> MonthlyBillRecord (Decimal)
-├── services/                           # Component 6: Public Facade, Historical Store & Module Integration API
-│   ├── __init__.py
-│   ├── history_store.py                # Preserves validated readings, MonthlyBillRecord ledger history, audit logs; blocks duplicate billing
-│   └── engine.py                       # Module1MeteringBillingService implementing shared.interfaces.MeteringBillingProtocol
-└── tests/                              # Component 7: Independent Module 1 Unit Tests (Zero Module 2 dependency)
+│   ├── calculator.py                   # Pure monthly gross bill assembler -> MonthlyBillRecord (Decimal)
+│   ├── repository.py                   # Preserves MonthlyBillRecord history & audit events; blocks duplicate billing
+│   └── formatter.py                    # Formats standalone Module 1 monthly bill views
+├── engine.py                           # Module1MeteringBillingEngine implementing shared.interfaces.MeteringBillingProtocol
+└── tests/                              # Component 7: Independent Module 1 Unit Tests (21 tests; Zero Module 2 dependency)
     ├── __init__.py
     ├── conftest.py                     # Shared Module 1 pytest fixtures & injectable configs
+    ├── sample_inputs.json              # Standalone realistic consumer & reading dataset
     ├── test_consumer.py                # Valid & invalid consumer registration tests
     ├── test_installation.py            # Solar installation validation, consumer link & non-solar handling
     ├── test_meter_readings.py          # Valid, invalid, missing, duplicate, Feb 28 PF & 3-mo estimation tests
     ├── test_net_metering.py            # Netting, priority bank drawdown, FORFEITED capacity cap, April reset
     ├── test_billing.py                 # Progressive slabs, commercial flat, max(load, solar) fixed, duty & EC-01/02
-    ├── test_historical_and_contract.py # History preservation, duplicate-billing guard & exact integration DTO assertions
-    └── test_module_1_standalone.py     # End-to-end 12-month single-consumer & sample-input execution inside Module 1 alone
+    └── test_historical_and_contract.py # History preservation, duplicate-billing guard & exact integration DTO assertions
 ```
 
 ---
@@ -114,19 +113,19 @@ Module 1 imports **exclusively** from the root `shared/` package and Python's st
 
 | Shared Component (`shared/`) | What Module 1 Consumes | Why Centralized in `shared/` |
 |---|---|---|
-| **`shared/models.py`** | Inputs: `ConsumerRegistrationInput`, `SolarInstallationInput`, `MonthlyReadingInput`<br>Outputs: `ConsumerRecord`, `SolarInstallationRecord`, `ValidatedReadingRecord`, `MonthlyBillRecord` | Zero duplicate DTO definitions; immutable contract guarantees compatibility with Module 2 and `application/`. |
-| **`shared/enums.py`** | `ConsumerCategory`, `ReadingValidationStatus`, `ExportCapStatus` | Identical status constants across Module 1, Module 2, and report formatters. |
-| **`shared/validators.py`** | Reusable primitive validators (`require_non_empty_id`, `require_positive_decimal`, `require_non_negative_decimal`, `validate_billing_period`, `validate_date_order`) | Prevents diverging ID, date, or numeric checks between Module 1 and Module 2. |
-| **`shared/exceptions.py`** | `ValidationError`, `DuplicateRecordError`, `EntityNotFoundError`, `ChronologyError`, `UnresolvedRuleError` | Ensures errors are never silently ignored and surface consistently to `application/` and tests. |
-| **`shared/precision.py`** | `to_decimal()`, `ZERO`, `quantize_currency()`, `quantize_kwh()` | Enforces `Decimal` everywhere and centralizes rounding strategy (`M1-UQ-07`). |
-| **`shared/config.py`** + **`shared/rates.py`** | Injects `Module1Config` (`TariffConfig`, `ValidationConfig`, `NetMeteringConfig`, `BillingPolicyConfig`) pre-populated strictly with verified brief rules | Eliminates hardcoded business rules inside calculation functions; allows explicit policy configuration without inventing rates. |
-| **`shared/interfaces.py`** | `MeteringBillingProtocol` | Formal API implemented by `services/engine.py`. |
+| **`shared/models/`** | Inputs: `ConsumerRegistrationInput`, `SolarInstallationInput`, `MonthlyReadingInput`<br>Outputs: `ConsumerRecord`, `SolarInstallationRecord`, `ValidatedReadingRecord`, `MonthlyBillRecord` | Zero duplicate DTO definitions; immutable contract guarantees compatibility with Module 2 and `application/`. |
+| **`shared/models/enums.py`** | `ConsumerCategory`, `ReadingValidationStatus`, `ExportCapStatus` | Identical status constants across Module 1, Module 2, and report formatters. |
+| **`shared/validators/`** | Reusable primitive validators (`require_non_empty_id`, `require_positive_decimal`, `require_non_negative_decimal`, `validate_billing_period`, `validate_date_order`) | Prevents diverging ID, date, or numeric checks between Module 1 and Module 2. |
+| **`shared/exceptions/`** | `ValidationError`, `DuplicateRecordError`, `EntityNotFoundError`, `ChronologyError`, `UnresolvedRuleError` | Ensures errors are never silently ignored and surface consistently to `application/` and tests. |
+| **`shared/config/precision.py`** | `to_decimal()`, `ZERO`, `quantize_currency()`, `quantize_kwh()` | Enforces `Decimal` everywhere and centralizes rounding strategy (`M1-UQ-07`). |
+| **`shared/config/` (`settings.py`, `ps081_rules.json`)** | Loads `EngineConfig` (`TariffConfig`, `MeterValidationConfig`, `NetMeteringConfig`, `PrecisionConfig`) pre-populated strictly with verified brief rules | Eliminates hardcoded business rules inside calculation functions; allows explicit policy configuration without inventing rates. |
+| **`shared/interfaces/`** | `MeteringBillingProtocol` | Formal API implemented by `engine.py`. |
 
 ---
 
 ## 5. Processing Pipeline & Purity Guarantees Inside Module 1
 
-### Step-by-Step Execution Within `services/engine.py`
+### Step-by-Step Execution Within `engine.py`
 1. **Consumer Registration (`register_consumer`):**
    - Validates fields using `shared.validators` (`consumer_id` non-empty, `category` valid enum, `sanctioned_load_kw > 0`, valid `connection_date`).
    - Raises `DuplicateRecordError` if `consumer_id` already exists.
@@ -158,7 +157,7 @@ Module 1 imports **exclusively** from the root `shared/` package and Python's st
      - Computes `duty_base_rs` & `electricity_duty_rs` (`9%` / `6%` via `electricity_duty.py`, isolating `EC-02` nonzero slab base rule).
      - Computes `gross_bill_rs = fixed_charge_rs + energy_charge_rs + electricity_duty_rs`.
      - Derives `bill_date` and `due_date = bill_date + 15 days` (`BR-11` contract alignment).
-   - **Stage D — Historical Preservation (`services/history_store.py`):**
+   - **Stage D — Historical Preservation (`billing/repository.py` & `meter_readings/repository.py`):**
      - Stores immutable `ValidatedReadingRecord`, `MonthlyBillRecord`, updated bank snapshot, and any audit notes, returning `(ValidatedReadingRecord, MonthlyBillRecord)`.
 
 ---
@@ -206,7 +205,7 @@ Module 1's test suite executes via `pytest modules/module_1_metering_billing/tes
 | **9. Monthly billing cases** | `test_billing.py` | Domestic slabs 1/2/3/4 (`TC-R02-01..04`), commercial flat `Rs 9.00` (`TC-R02-05`), fixed charge normal & `C > L` override (`TC-R04-01..02`), 9%/6% electricity duty (`TC-R07-01..02`), minimum bill verification. |
 | **10. Boundary conditions** | `test_net_metering.py`, `test_billing.py` | Exact slab boundaries (`100.00`, `100.01`, `200.00`, `300.00` kWh), Net `= 0` (`EC-01` / `TC-BND-01`), Bank `==` Net (`EC-02` / `TC-BND-02`), March closing bank preservation -> 1 April bank reset `= 0`. |
 | **11. Historical record handling** | `test_historical_and_contract.py` | Multi-month April–March continuity, preserved reading & bill history queries, duplicate billing prevention, bank balance snapshots, chronological out-of-order guard. |
-| **12. Module output contract** | `test_historical_and_contract.py`, `test_module_1_standalone.py` | Exact `shared` DTO types, immutability (`FrozenInstanceError`), `Decimal` check (zero `float` values), itemized `energy_charge_rs` + `fixed_charge_rs` + `duty_rs == gross_bill_rs`, exact `settlement_year` / `bill_id` / `due_date` invariants. |
+| **12. Module output contract** | `test_historical_and_contract.py` | Exact `shared` DTO types, immutability (`FrozenInstanceError`), `Decimal` check (zero `float` values), itemized `energy_charge_rs` + `fixed_charge_rs` + `duty_rs == gross_bill_rs`, exact `settlement_year` / `bill_id` / `due_date` invariants. |
 
 ---
 

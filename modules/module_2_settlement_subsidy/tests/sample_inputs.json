@@ -1,0 +1,142 @@
+{
+  "consumers": [
+    {
+      "consumer_id": "C201",
+      "consumer_name": "Lakshmi Menon",
+      "category": "domestic",
+      "sanctioned_load_kw": "3.0",
+      "connection_date": "2024-05-01",
+      "has_solar": true
+    },
+    {
+      "consumer_id": "C202",
+      "consumer_name": "Metro Traders",
+      "category": "commercial",
+      "sanctioned_load_kw": "10.0",
+      "connection_date": "2024-06-01",
+      "has_solar": true
+    },
+    {
+      "consumer_id": "C203",
+      "consumer_name": "Suresh Grid-Only",
+      "category": "domestic",
+      "sanctioned_load_kw": "2.0",
+      "connection_date": "2024-07-01",
+      "has_solar": false
+    }
+  ],
+  "installations": [
+    {
+      "installation_id": "SOL-201",
+      "consumer_id": "C201",
+      "capacity_kwp": "2.5",
+      "commissioning_date": "2025-04-01",
+      "subsidy_eligible": true
+    },
+    {
+      "installation_id": "SOL-202",
+      "consumer_id": "C202",
+      "capacity_kwp": "10.0",
+      "commissioning_date": "2025-05-01",
+      "subsidy_eligible": true
+    }
+  ],
+  "inspections": [
+    {
+      "consumer_id": "C201",
+      "installation_id": "SOL-201",
+      "inspection_date": "2025-06-30",
+      "result": "PASS",
+      "is_refiled": false
+    },
+    {
+      "consumer_id": "C202",
+      "installation_id": "SOL-202",
+      "inspection_date": "2025-05-20",
+      "result": "PASS",
+      "is_refiled": false
+    }
+  ],
+  "bills": [
+    {
+      "consumer_id": "C201",
+      "year": 2026,
+      "month": 3,
+      "closing_bank_kwh": "500",
+      "fixed_charge_rs": "150.00",
+      "energy_charge_rs": "0.00",
+      "electricity_duty_rs": "0.00",
+      "bill_date": "2026-03-01"
+    },
+    {
+      "consumer_id": "C201",
+      "year": 2026,
+      "month": 4,
+      "closing_bank_kwh": "0",
+      "fixed_charge_rs": "150.00",
+      "energy_charge_rs": "700.00",
+      "electricity_duty_rs": "63.00",
+      "bill_date": "2026-04-01"
+    },
+    {
+      "consumer_id": "C201",
+      "year": 2026,
+      "month": 5,
+      "closing_bank_kwh": "0",
+      "fixed_charge_rs": "150.00",
+      "energy_charge_rs": "850.00",
+      "electricity_duty_rs": "76.50",
+      "bill_date": "2026-05-01"
+    },
+    {
+      "consumer_id": "C202",
+      "year": 2026,
+      "month": 3,
+      "closing_bank_kwh": "0",
+      "fixed_charge_rs": "1500.00",
+      "energy_charge_rs": "900.00",
+      "electricity_duty_rs": "54.00",
+      "bill_date": "2026-03-01"
+    },
+    {
+      "consumer_id": "C203",
+      "year": 2026,
+      "month": 3,
+      "closing_bank_kwh": "0",
+      "fixed_charge_rs": "100.00",
+      "energy_charge_rs": "400.00",
+      "electricity_duty_rs": "36.00",
+      "bill_date": "2026-03-01"
+    }
+  ],
+  "payments": [
+    {
+      "payment_id": "PAY:C201:2026-03:1",
+      "consumer_id": "C201",
+      "bill_id": "BILL:C201:2026-03",
+      "payment_date": "2026-03-10",
+      "amount_paid_rs": "150.00"
+    },
+    {
+      "payment_id": "PAY:C201:2026-05:1",
+      "consumer_id": "C201",
+      "bill_id": "BILL:C201:2026-05",
+      "payment_date": "2026-05-26",
+      "amount_paid_rs": "494.50"
+    },
+    {
+      "payment_id": "PAY:C202:2026-03:1",
+      "consumer_id": "C202",
+      "bill_id": "BILL:C202:2026-03",
+      "payment_date": "2026-03-26",
+      "amount_paid_rs": "2466.00"
+    },
+    {
+      "payment_id": "PAY:C203:2026-03:1",
+      "consumer_id": "C203",
+      "bill_id": "BILL:C203:2026-03",
+      "payment_date": "2026-03-16",
+      "amount_paid_rs": "536.00"
+    }
+  ]
+}

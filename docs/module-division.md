@@ -10,7 +10,7 @@
 > [!IMPORTANT]
 > **Official Team Notice:** Evan Devanand P A (`2460365`) has been officially removed from Team CS-050. No modules, responsibilities, documentation deliverables, tests, or git commits are assigned to him.
 
-**Phase Status:** Week 1 Finalization (Design, Module Division & Integration Planning Only — **No Implementation Code Permitted**)  
+**Phase Status:** Reconciled to Implemented Two-Module Architecture (`M1`–`M6` Complete; Official `10 SECONDS` Sample Dataset Pending per `B-02`)  
 **Primary Source of Truth:** Official PS-081 Assignment Brief (`Capstone Project Assignment – Team CS-050 – PS-081_ Rooftop Solar Net-Metering and Subsidy Settlement Engine.pdf`)
 
 ---
@@ -40,54 +40,53 @@ A full audit was conducted comparing the official PS-081 PDF brief, the existing
 
 ---
 
-## 2. Target Project Directory Structure
+## 2. Implemented Project Directory Structure
 
-The codebase structure planned for implementation (strictly deferred until explicit phase authorization) separates concerns into seven top-level folders:
+The implemented repository separates concerns into seven clean top-level directories:
 
 ```text
 CS-050-PS-081/
-├── docs/                                   # Design, architecture, contracts & test plans (Week 1)
+├── docs/                                   # Architecture, contracts, QA report & viva prep
 │   ├── assignment-understanding.md
 │   ├── business-rules.md
 │   ├── system-workflow.md
 │   ├── architecture.md
 │   ├── data-dictionary.md
 │   ├── module-ownership.md
-│   ├── module-division.md                  # [NEW] Authoritative two-module structure
-│   ├── module-1-design.md                  # [NEW] Module 1 detailed design & test plan
-│   ├── module-2-design.md                  # [NEW] Module 2 detailed design & test plan
-│   ├── integration-contract.md             # [NEW] Shared types, DTOs, protocols & handoffs
-│   ├── development-roadmap.md              # [NEW] Phase-gated execution roadmap
+│   ├── module-division.md                  # Authoritative two-module structure
+│   ├── module-1-design.md                  # Module 1 design & test specification
+│   ├── module-2-design.md                  # Module 2 design & test specification
+│   ├── integration-contract.md             # Shared types, DTOs, protocols & handoffs
+│   ├── development-roadmap.md              # Phase-gated execution roadmap
+│   ├── final-test-report.md                # Full 10-area QA verification report (73 tests)
+│   ├── viva-preparation.md                 # Complete evaluation & viva preparation guide
 │   ├── diagrams.md
 │   ├── edge-cases.md
 │   ├── test-matrix.md
 │   ├── decision-log.md
 │   ├── week1-review.md
-│   └── diagrams/                           # Rendered PNG/SVG visual diagrams + README.md
+│   └── diagrams/                           # Week 1 rendered PNG/SVG visual diagrams + README.md
 │
-├── shared/                                 # [PLANNED] Shared models, validators, config, interfaces & exceptions
+├── shared/                                 # Shared foundation (models, validators, config, interfaces, exceptions)
 │   ├── __init__.py
-│   ├── precision.py                        # Decimal helpers, types & configurable rounding policy
-│   ├── config.py                           # Structured injectable configuration classes (brief rules only)
-│   ├── validators.py                       # Shared primitive validators (IDs, Decimal bounds, periods, dates)
-│   ├── enums.py                            # Canonical Enums (category, validation, subsidy, payment)
-│   ├── models.py                           # Immutable @dataclass(frozen=True) input/output DTOs
-│   ├── exceptions.py                       # Structured domain & contract exception hierarchy
-│   ├── interfaces.py                       # Abstract Protocols for Module 1 and Module 2
-│   ├── rates.py                            # Official brief constants ONLY (no invented values)
+│   ├── config/                             # Decimal precision, period helpers, settings & ps081_rules.json
+│   ├── models/                             # Canonical Enums, ID formatters & frozen input/output DTOs
+│   ├── validators/                         # Primitive & cross-module contract validators
+│   ├── exceptions/                         # Structured domain & contract exception hierarchy (SolarEngineError)
+│   ├── interfaces/                         # Runtime-checkable Protocols (MeteringBilling & SettlementSubsidy)
 │   └── README.md                           # Shared contract usage guide
 │
-├── modules/                                # [PLANNED] Independent domain engines
+├── modules/                                # Independent domain engines
 │   ├── __init__.py
 │   ├── module_1_metering_billing/          # OWNER: Dinesh Babu R S (2460360)
 │   │   ├── __init__.py
 │   │   ├── consumer/                       # Consumer repository, registration & validation
 │   │   ├── installation/                   # Solar installation repository, consumer linking & validation
-│   │   ├── meter_readings/                 # Import/export readings, duplicate/invalid detection, BR-10 PF & 3-mo avg
+│   │   ├── meter_readings/                 # Import/export readings, duplicate/missing guards, BR-10 PF & 3-mo avg
 │   │   ├── net_metering/                   # BR-01, BR-03, BR-05 capacity cap, netting, banking & April reset
-│   │   ├── billing/                        # BR-02, BR-04, BR-07 fixed, slabs, duty & Decimal bill assembly
-│   │   ├── services/                       # Public facade (MeteringBillingProtocol) & historical record store
-│   │   ├── tests/                          # Independent Module 1 pytest suite (zero Module 2 dependency)
+│   │   ├── billing/                        # BR-02, BR-04, BR-07 fixed, slabs, duty, Decimal bill assembly & repo
+│   │   ├── engine.py                       # Module1MeteringBillingEngine (implements MeteringBillingProtocol)
+│   │   ├── tests/                          # Independent Module 1 pytest suite (21 tests; zero Module 2 dependency)
 │   │   └── README.md                       # Module 1 standalone documentation & usage instructions
 │   │
 │   └── module_2_settlement_subsidy/        # OWNER: Edwin Sam Liju (2460362)
@@ -96,32 +95,30 @@ CS-050-PS-081/
 │       ├── subsidy/                        # BR-08, BR-09 subsidy eligibility, tiered calc, 90d lapse, 30d schedule
 │       ├── payments/                       # BR-11 payment validation, duplicate guard, 15d grace & 1.5%/mo interest
 │       ├── credits/                        # BR-06, BR-12 non-cash credit ledger, rollover & interest offset ban
-│       ├── reports/                        # Module 2 Credit Note, Subsidy Schedule & Financial Summary formatters
-│       ├── services/                       # Contract input validator & SettlementSubsidyProtocol facade
-│       ├── tests/                          # Independent Module 2 pytest suite (zero Module 1 dependency)
+│       ├── reports/                        # Module 2 Credit Note, Subsidy Schedule & Settlement Summary formatters
+│       ├── boundary_validator.py           # Strict Module 1 DTO boundary validation (never invents missing values)
+│       ├── engine.py                       # Module2SettlementSubsidyEngine (implements SettlementSubsidyProtocol)
+│       ├── tests/                          # Independent Module 2 pytest suite (24 tests; zero Module 1 dependency)
 │       └── README.md                       # Module 2 standalone documentation & usage instructions
 │
-├── application/                            # [PLANNED] Unified CLI app & workflow orchestrator (Shared)
+├── application/                            # Unified CLI app & workflow orchestrator (Shared)
 │   ├── __init__.py
-│   ├── command_parser.py                   # Parses Week 2 DISCOM command files (zero UI)
+│   ├── command_parser.py                   # Parses JSON & pipe-delimited DISCOM command files (zero UI)
 │   ├── orchestrator.py                     # Executes chronological Module 1 -> Module 2 pipeline
 │   ├── report_formatter.py                 # Renders monthly ledgers, credit notes, subsidy & audit logs
-│   ├── cli.py                              # Single command-line entry point
-│   └── README.md                           # Execution & command usage guide
+│   └── main.py                             # Single command-line entry point
 │
-├── data/                                   # [PLANNED] Input command files & generated outputs
-│   ├── input/                              # Official DISCOM command files & expected ledgers (Week 2)
-│   └── output/                             # Generated ledgers, credit notes, schedules & audit logs
+├── data/                                   # Input command files, sample datasets & generated outputs
+│   ├── input/                              # Sample pipe-delimited command files (official batch pending)
+│   ├── sample/                             # Standalone 4-consumer JSON batch & runtime demo configuration
+│   └── output/                             # Generated ledgers, credit notes, schedules, summaries & audit logs
 │
-├── tests/                                  # [PLANNED] Automated pytest suites
-│   ├── unit/
-│   │   ├── shared/                         # Tests for Decimal precision, validation, DTO invariants
-│   │   ├── module_1/                       # Independent tests for Module 1 (zero dependency on Module 2)
-│   │   ├── module_2/                       # Independent tests for Module 2 (using shared mock DTOs)
-│   │   └── application/                    # Parser & formatter unit tests
-│   └── integration/                        # End-to-end record handoff & 15-consumer dataset tests
+├── tests/                                  # Cross-cutting & end-to-end pytest suites
+│   ├── shared/                             # 17 unit tests for Decimal precision, validation, DTOs & config
+│   ├── integration/                        # 5 cross-module M1 -> M2 handoff & error resilience tests
+│   └── end_to_end/                         # 6 full CLI & realistic 15-consumer/180-reading QA tests
 │
-└── scripts/                                # Existing diagram generation scripts (Week 1)
+└── scripts/                                # Week 1 diagram generation scripts
 ```
 
 ---
@@ -144,7 +141,7 @@ To guarantee strict accountability for the **10 SECONDS** individual viva and cl
 
 ### 4.1 Shared Layer (`shared/`)
 - **Purpose:** Act as the single immutable boundary contract between Module 1, Module 2, and `application/`.
-- **Strict Boundary Rule:** `shared/` contains data structures, status enums, numeric `Decimal` precision utilities, validation exceptions, interface `Protocol` definitions, and brief-stated static constants (`rates.py`). It contains **zero business workflow logic** (no tariff slab loops, no bank drawdowns, no subsidy date math, no interest loops).
+- **Strict Boundary Rule:** `shared/` contains data structures, status enums, numeric `Decimal` precision utilities, validation exceptions, interface `Protocol` definitions, and externalized brief rules JSON (`shared/config/ps081_rules.json` + `settings.py`). It contains **zero business workflow logic** (no tariff slab loops, no bank drawdowns, no subsidy date math, no interest loops).
 - **Mandatory Technical Standards:**
   - Every currency value uses `decimal.Decimal`.
   - Dates use `datetime.date`.
@@ -177,12 +174,12 @@ To guarantee strict accountability for the **10 SECONDS** individual viva and cl
    - Billing capacity base (`BR-04`): `max(sanctioned_load_kw, solar_capacity_kwp)` if solar installed, else `sanctioned_load_kw` (`Rs 50/kW` domestic, `Rs 150/kW` commercial).
    - Energy charge (`BR-02`) on `net_billed_units` (`0–100 @ 4.00`, `101–200 @ 5.50`, `201–300 @ 7.00`, `>300 @ 8.00` domestic; `9.00` commercial).
    - Statutory Electricity Duty (`BR-07`): `9%` domestic, `6%` commercial on energy charges only; isolates `EC-02` duty base hook (`UQ-07`).
-   - Computes `gross_bill_rs` strictly in `Decimal` using configuration from `shared/config.py`.
-6. **`services/` — Module 1 Public Facade & Historical Record Store**
-   - Implements `MeteringBillingProtocol`, preserves historical validated readings & monthly bills (`history_store.py`), prevents duplicate billing, and serves validated records to Module 2 & `application/`.
+   - Computes `gross_bill_rs` strictly in `Decimal` using configuration loaded via `shared.config.settings`.
+6. **`engine.py` & `billing/repository.py` — Module 1 Public Facade & Historical Record Store**
+   - `Module1MeteringBillingEngine` implements `MeteringBillingProtocol`, preserves historical validated readings & monthly bills (`meter_readings/repository.py` & `billing/repository.py`), prevents duplicate billing, and serves validated records to Module 2 & `application/`.
 - **Module 1 Standalone Artifacts:**
   - Documentation: `modules/module_1_metering_billing/README.md` (plus design spec `docs/module-1-design.md`)
-  - Unit Tests: `modules/module_1_metering_billing/tests/` (plus shared contract suite in `tests/unit/`; zero Module 2 imports)
+  - Unit Tests: `modules/module_1_metering_billing/tests/` (`21` tests; plus shared suite in `tests/shared/`; zero Module 2 imports)
 
 ---
 
@@ -204,8 +201,8 @@ To guarantee strict accountability for the **10 SECONDS** individual viva and cl
    - Maintains chronological `CreditLedgerState` balances, applies offsets only against bill principal (`gross_bill_rs`), carries remainder forward across months (`EC-08`), enforces non-cash rules, and prohibits credit notes from offsetting `late_interest_rs` (`EC-12`).
 5. **`reports/` — Module 2 Settlement & Subsidy Reports**
    - Strictly separated from calculation logic: formats Annual Settlement Credit Notes, Subsidy Disbursement Schedules, and verified `Decimal` financial summaries without building a competing CLI application.
-6. **`services/` — Contract Boundary Validator & Public Facade**
-   - Validates incoming Module 1 records (explicitly raising errors when required upstream fields are missing rather than inventing values) and exposes `SettlementSubsidyProtocol`.
+6. **`boundary_validator.py` & `engine.py` — Contract Boundary Validator & Public Facade**
+   - Validates incoming Module 1 records (explicitly raising errors when required upstream fields are missing rather than inventing values) and exposes `Module2SettlementSubsidyEngine` implementing `SettlementSubsidyProtocol`.
 - **Module 2 Standalone Artifacts:**
   - Documentation: `modules/module_2_settlement_subsidy/README.md` (plus design spec `docs/module-2-design.md`)
   - Unit Tests: `modules/module_2_settlement_subsidy/tests/` (tested independently using synthetic `shared/` `ConsumerRecord`, `SolarInstallationRecord`, and `MonthlyBillRecord` contract fixtures — zero dependency on Module 1 runtime)
@@ -218,7 +215,7 @@ To guarantee strict accountability for the **10 SECONDS** individual viva and cl
   1. `command_parser.py`: Reads batch command files from `data/input/` and translates them into `shared/` input DTOs (`UQ-01` schema pending Week 2 sample files).
   2. `orchestrator.py`: Instantiates Module 1 engine and Module 2 engine; registers consumers & installations in Module 1, feeds readings chronologically (April -> March) through Module 1, passes Module 1's output DTOs to Module 2 for credit offsets, March settlement, subsidy tracking, and payments.
   3. `report_formatter.py`: Assembles the consolidated views (`MonthlyConsumerLedger`, Annual Settlement Credit Notes, Subsidy Disbursement Schedules, Validation/Forfeiture Audit Logs) for CLI console output and `data/output/` files — strictly **without performing any calculation**.
-  4. `cli.py`: Single CLI entry point executing the full workflow end-to-end.
+  4. `main.py`: Single CLI entry point executing the full workflow end-to-end (`python -m application.main ...` or `python application/main.py ...`).
 
 ---
 

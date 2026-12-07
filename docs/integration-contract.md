@@ -9,7 +9,7 @@
 - **Coordinator:** `application/` — Shared (`Dinesh Babu R S` & `Edwin Sam Liju`)
 - **Removed Member:** Evan Devanand P A (`2460365`) has zero contract role or deliverables.
 
-**Phase Status:** Week 1 Contract Specification Only — **No Implementation Code Permitted Yet**
+**Phase Status:** Reconciled to Implemented Two-Module Architecture (`M1`–`M6` Verified — `73/73` Tests Passing)
 
 ---
 
@@ -102,11 +102,11 @@ class PaymentStatus(str, Enum):
     PAID_LATE = "PAID_LATE"                  # Paid > Due Date; late interest applied
 ```
 
-### 2.5 Official Configuration & Constants Contract (`shared/rates.py`, `shared/config.py`, `shared/validators.py`)
+### 2.5 Official Configuration & Constants Contract (`shared/config/ps081_rules.json`, `shared/config/settings.py`, `shared/validators/`)
 
 To avoid hardcoded business rules inside calculation functions while strictly refusing to invent unstated rates:
 
-1. **`shared/rates.py`** defines exact official constants stated verbatim in the PS-081 PDF brief:
+1. **`shared/config/ps081_rules.json`** stores exact official constants stated verbatim in the PS-081 PDF brief:
    - **Plant Factor (`BR-10`):** `Decimal("0.25")`, `Decimal("24")` hours/day, last `3` accepted months.
    - **Domestic Slabs (`BR-02`):** `0–100` @ `Decimal("4.00")`, `101–200` @ `Decimal("5.50")`, `201–300` @ `Decimal("7.00")`, `>300` @ `Decimal("8.00")`.
    - **Commercial Flat (`BR-02`):** `Decimal("9.00")` / kWh.
@@ -115,8 +115,8 @@ To avoid hardcoded business rules inside calculation functions while strictly re
    - **Feed-in Tariff (`BR-06`):** `Decimal("3.00")` / kWh.
    - **Central Subsidy (`BR-08`, `BR-09`):** First 2 kW @ `Decimal("30000.00")`, 3rd kW @ `Decimal("18000.00")`, cap `Decimal("78000.00")`; `90` days inspection limit; `Decimal("0.10")` re-filing penalty; `30` days tranche disbursement delay.
    - **Late Payment (`BR-11`):** `15` days grace period; `Decimal("0.015")` per month simple interest.
-2. **`shared/config.py`** wraps these official values inside typed, injectable configuration dataclasses (`EngineConfig`, `TariffConfig`, `ValidationConfig`, `SubsidyConfig`, `PaymentConfig`) passed into Module 1 and Module 2 services, with explicit policy placeholders for unresolved items (`UQ-01`..`UQ-16`) that raise `UnresolvedRuleError` if triggered unconfigured.
-3. **`shared/validators.py`** provides shared input validation primitives (`require_non_empty_id`, `require_positive_decimal`, `require_non_negative_decimal`, `validate_billing_period`, `validate_chronological_date`) used by both modules so validation rules never drift.
+2. **`shared/config/settings.py`** loads these values via `load_engine_config()` into frozen dataclasses (`EngineConfig`, `TariffConfig`, `MeterValidationConfig`, `NetMeteringConfig`, `SettlementConfig`, `SubsidyConfig`, `PaymentConfig`, `PrecisionConfig`), keeping unconfirmed policy fields (`UQ-01`..`UQ-16`) as `None` so `require_resolved_policy(...) -> UnresolvedRuleError` triggers instead of guessing.
+3. **`shared/validators/`** provides primitive (`primitives.py`) and cross-module boundary (`contract.py`) validators (`validate_consumer_record`, `validate_installation_record`, `validate_monthly_bill_record`, `validate_march_bill_for_settlement`, `validate_inspection_linkage`, `validate_payment_against_bill`).
 
 ### 2.6 Shared Exception Hierarchy (`shared/exceptions.py`)
 
@@ -276,7 +276,7 @@ To avoid hardcoded business rules inside calculation functions while strictly re
 
 ---
 
-## 4. Module Interface Protocols (`shared/interfaces.py`)
+## 4. Module Interface Protocols (`shared/interfaces/`)
 
 ```python
 class MeteringBillingProtocol(Protocol):
@@ -286,7 +286,7 @@ class MeteringBillingProtocol(Protocol):
     def get_installation(self, consumer_id: str) -> Optional[SolarInstallationRecord]: ...
     def list_consumers(self) -> tuple[ConsumerRecord, ...]: ...
     def process_monthly_reading(self, reading: MonthlyReadingInput) -> tuple[ValidatedReadingRecord, MonthlyBillRecord]: ...
-    def detect_missing_readings(self, consumer_id: str, expected_periods: tuple[tuple[int, int], ...]) -> tuple[tuple[int, int], ...]: ...
+    def detect_missing_readings(self, consumer_id: str, expected_periods: Sequence[BillingPeriod]) -> tuple[BillingPeriod, ...]: ...
     def get_bill(self, consumer_id: str, billing_year: int, billing_month: int) -> MonthlyBillRecord: ...
     def get_bill_history(self, consumer_id: str) -> tuple[MonthlyBillRecord, ...]: ...
     def get_reading_history(self, consumer_id: str) -> tuple[ValidatedReadingRecord, ...]: ...
@@ -298,24 +298,31 @@ class SettlementSubsidyProtocol(Protocol):
         self,
         consumer: ConsumerRecord,
         installation: Optional[SolarInstallationRecord],
-        inspection: Optional[InspectionEventInput],
+        inspection: Optional[InspectionEventInput] = None,
     ) -> SubsidyRecord: ...
+    def apply_bill_credit_offset(
+        self,
+        bill: MonthlyBillRecord,
+    ) -> tuple[PaymentAdjustmentRecord, CreditLedgerState]: ...
+    def record_payment(
+        self,
+        bill: MonthlyBillRecord,
+        payment: PaymentInput,
+    ) -> PaymentAdjustmentRecord: ...
     def process_march_settlement(
         self,
         bill: MonthlyBillRecord,
-        settlement_date: date,
+        settlement_date: Optional[date] = None,
     ) -> AnnualSettlementRecord: ...
-    def apply_monthly_settlement_and_payment(
-        self,
-        bill: MonthlyBillRecord,
-        payment: Optional[PaymentInput] = None,
-    ) -> tuple[PaymentAdjustmentRecord, CreditLedgerState]: ...
     def get_settlement(self, consumer_id: str, settlement_year: str) -> AnnualSettlementRecord: ...
     def get_settlement_history(self, consumer_id: str) -> tuple[AnnualSettlementRecord, ...]: ...
     def get_subsidy_record(self, installation_id: str) -> SubsidyRecord: ...
     def get_credit_balance(self, consumer_id: str) -> Decimal: ...
     def get_credit_history(self, consumer_id: str) -> tuple[CreditLedgerState, ...]: ...
     def get_payment_history(self, consumer_id: str) -> tuple[PaymentAdjustmentRecord, ...]: ...
+    def format_credit_note_report(self, settlement: AnnualSettlementRecord) -> Optional[str]: ...
+    def format_subsidy_schedule_report(self, records: Sequence[SubsidyRecord]) -> str: ...
+    def format_settlement_summary_report(self, consumer_id: str) -> str: ...
 ```
 
 ---

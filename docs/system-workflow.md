@@ -2,7 +2,7 @@
 
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
-**Document Status:** Complete (Week 1 Design Phase)  
+**Document Status:** Reconciled Workflow Specification (`M1`–`M5` Orchestrated via [application/orchestrator.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/application/orchestrator.py))  
 **Interface Type:** Command-file driven; strictly no UI  
 **Primary Reference:** Official PS-081 Assignment Brief and `docs/business-rules.md`  
 

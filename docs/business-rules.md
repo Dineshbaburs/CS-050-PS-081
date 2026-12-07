@@ -2,7 +2,7 @@
 
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
-**Document Status:** Complete (Week 1 Design Phase)  
+**Document Status:** Reconciled to Implemented Engines (`M1`–`M6`; unconfirmed rule hooks parameterized in `shared/config/ps081_rules.json`)  
 **Source of Truth:** Official PS-081 Assignment Brief  
 
 ---
@@ -349,22 +349,25 @@ This document specifies all business rules governing the Rooftop Solar Net-Meter
 
 ---
 
-## 3. Summary Mapping of Rules to Modules
+## 3. Summary Mapping of Rules to Implemented Packages
 
-| Rule ID | Rule Name | Category | Primary Owner | Module |
-|---|---|---|---|---|
-| **BR-01** | Net Units & Bank Carry-Forward | Net-Metering | Dinesh Babu R S | `net_metering` |
-| **BR-02** | Progressive Domestic Slabs & Commercial Tariff | Billing | Dinesh Babu R S | `billing` |
-| **BR-03** | Priority Bank Drawdown Before Slabs | Net-Metering / Billing | Dinesh Babu R S | `net_metering` / `billing` |
-| **BR-04** | Fixed Charge & Capacity Override | Consumer / Billing | Dinesh Babu R S | `billing` |
-| **BR-05** | Solar Capacity Cap & Export Forfeiture | Net-Metering | Dinesh Babu R S | `net_metering` |
-| **BR-06** | March Settlement & Feed-in Tariff Credit Note | Annual Settlement | Edwin Sam Liju | `annual_settlement` |
-| **BR-07** | Electricity Duty on Energy Charges | Billing | Dinesh Babu R S | `billing` |
-| **BR-08** | Domestic Tiered Subsidy Calculation | Subsidy | Edwin Sam Liju | `subsidy` |
-| **BR-09** | Subsidy Inspection, 90-Day Lapse & Tranche | Subsidy | Edwin Sam Liju | `subsidy` |
-| **BR-10** | 0.25 Plant Factor Validation & 3-Month Average | Meter Reading | Dinesh Babu R S | `meter_reading` |
-| **BR-11** | Late Payment Simple Interest & Offset Ban | Payment | Edwin Sam Liju | `payment` |
-| **BR-12** | Credit Note Rollover against Future Bills | Annual Settlement / Payment | Edwin Sam Liju | `annual_settlement` / `payment` |
+| Rule ID | Rule Name | Category | Primary Owner | Implemented Package / Module | Config Key (`ps081_rules.json`) |
+|---|---|---|---|---|---|
+| **BR-01** | Net Units & Bank Carry-Forward | Net-Metering | Dinesh Babu R S | `module_1_metering_billing/net_metering/` | `net_metering.settlement_start_month` (`4`) |
+| **BR-02** | Progressive Domestic Slabs & Commercial Tariff | Billing | Dinesh Babu R S | `module_1_metering_billing/billing/tariff_slabs.py` | `tariff.domestic_slabs`, `commercial_flat_rate_rs` |
+| **BR-03** | Priority Bank Drawdown Before Slabs | Net-Metering / Billing | Dinesh Babu R S | `module_1_metering_billing/net_metering/banking.py` | Executed strictly prior to `tariff_slabs` |
+| **BR-04** | Fixed Charge & Capacity Override | Consumer / Billing | Dinesh Babu R S | `module_1_metering_billing/billing/fixed_charge.py` | `tariff.domestic_fixed_rate_rs` / `commercial_fixed_rate_rs` |
+| **BR-05** | Solar Capacity Cap & Export Forfeiture | Net-Metering | Dinesh Babu R S | `module_1_metering_billing/net_metering/capacity_cap.py` | `net_metering.capacity_cap_ratio` (`"1.00"`) |
+| **BR-06** | March Settlement & Feed-in Tariff Credit Note | Annual Settlement | Edwin Sam Liju | `module_2_settlement_subsidy/annual_settlement/` | `settlement.feed_in_tariff_rs` (`"3.00"`), `settlement_month` (`3`) |
+| **BR-07** | Electricity Duty on Energy Charges | Billing | Dinesh Babu R S | `module_1_metering_billing/billing/electricity_duty.py` | `tariff.domestic_duty_rate` (`"0.09"`), `commercial_duty_rate` (`"0.06"`) |
+| **BR-08** | Domestic Tiered Subsidy Calculation | Subsidy | Edwin Sam Liju | `module_2_settlement_subsidy/subsidy/calculator.py` | `subsidy.tier1_*`, `tier2_*`, `max_subsidy_cap_rs` (`"78000"`) |
+| **BR-09** | Subsidy Inspection, 90-Day Lapse & Tranche | Subsidy | Edwin Sam Liju | `module_2_settlement_subsidy/subsidy/inspection.py` | `inspection_window_days` (`90`), `lapse_refiling_penalty_rate` (`"0.10"`), `disbursement_delay_days` (`30`) |
+| **BR-10** | 0.25 Plant Factor Validation & 3-Month Average | Meter Reading | Dinesh Babu R S | `module_1_metering_billing/meter_readings/{plausibility,estimator}.py` | `validation.plant_capacity_factor` (`"0.25"`), `estimation_window_months` (`3`) |
+| **BR-11** | Late Payment Simple Interest & Offset Ban | Payment | Edwin Sam Liju | `module_2_settlement_subsidy/payments/interest.py` | `payment.grace_period_days` (`15`), `monthly_interest_rate` (`"0.015"`) |
+| **BR-12** | Credit Note Rollover against Future Bills | Credit Ledger | Edwin Sam Liju | `module_2_settlement_subsidy/credits/manager.py` | `settlement.credit_note_non_cash` (`true`) |
+
+> [!NOTE]
+> **Unconfirmed Edge Policy Hooks:** In the default [shared/config/ps081_rules.json](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/config/ps081_rules.json), unconfirmed policy mechanics (`ec02_zero_billed_duty_policy`, `early_month_fallback_policy`, `missing_reading_policy`, `prior_year_subsidy_policy`, `proration_denominator_policy`, `late_day_count_start_policy`, etc.) remain `null` and explicitly raise `UnresolvedRuleError` unless resolved via an explicit runtime config (such as [data/sample/sample_runtime_config.json](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/data/sample/sample_runtime_config.json)).
 
 ---
 

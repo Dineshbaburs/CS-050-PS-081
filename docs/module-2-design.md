@@ -6,7 +6,7 @@
 **Module Folder:** `modules/module_2_settlement_subsidy/`  
 **Module Name:** Annual Settlement, Subsidy and Payment Engine  
 **Module Owner:** **Edwin Sam Liju – 2460362** (`edwin.sam@btech.christuniversity.in`)  
-**Current Phase:** **Week 1 Design & Refinement Only** — *(No implementation code permitted until explicitly authorized after review of unclear requirements)*  
+**Current Phase:** **Reconciled to Implemented Module 2 (`M3` & `M6` Verified — `24/24` Module 2 Tests Passing)**  
 **Primary Source of Truth:** Official PS-081 Assignment Brief (`Capstone Project Assignment – Team CS-050 – PS-081_ Rooftop Solar Net-Metering and Subsidy Settlement Engine.pdf`), [module-division.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/module-division.md), and [integration-contract.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/integration-contract.md).
 
 > [!IMPORTANT]
@@ -97,20 +97,20 @@ modules/module_2_settlement_subsidy/
 │   ├── __init__.py
 │   ├── credit_note_report.py           # Formats Annual Settlement Credit Notes (suppresses zero-bank notes per EC-07)
 │   ├── subsidy_schedule_report.py      # Formats Subsidy Disbursement Schedules with penalty & tranche status
-│   └── settlement_summary_report.py    # Formats payment/credit adjustment totals & audit-verifiable Decimal summaries
-├── services/                           # Component 6: Contract Input Validation, History Facade & Integration API
-│   ├── __init__.py
-│   ├── contract_validator.py           # Strict boundary validator for incoming Module 1 DTOs (never invents missing values)
-│   └── engine.py                       # Module2SettlementSubsidyService implementing shared.interfaces.SettlementSubsidyProtocol
-└── tests/                              # Component 7: Independent Module 2 Unit Tests (Zero Module 1 dependency)
+│   └── summary_report.py               # Formats payment/credit adjustment totals & audit-verifiable Decimal summaries
+├── boundary_validator.py               # Strict boundary validator for incoming Module 1 DTOs (never invents missing values)
+├── engine.py                           # Module2SettlementSubsidyEngine implementing shared.interfaces.SettlementSubsidyProtocol
+└── tests/                              # Component 7: Independent Module 2 Unit Tests (24 tests; Zero Module 1 dependency)
     ├── __init__.py
     ├── conftest.py                     # Validated contract-compliant MonthlyBillRecord & ConsumerRecord fixture builders
+    ├── sample_inputs.json              # Standalone synthetic Module 2 contract fixture dataset
     ├── test_annual_settlement.py       # Valid settlement, missing data errors, zero-bank March (EC-07), duplicate settlement guard
     ├── test_subsidy.py                 # Commercial/non-solar exclusion, <=2/2.5/3+ kW tiers, Day 90 vs 91, 31 Mar hook, 30d tranche
     ├── test_payments.py                # Payment validation, Day 15 vs 16 grace, 1.5% interest (excl. duty), duplicate payment guard
     ├── test_credits.py                 # Credit rollover (EC-08), non-cash enforcement, ban on offsetting late interest (EC-12)
     ├── test_reports.py                 # Accuracy of Credit Note, Subsidy Schedule & Financial Totals (separated from math)
-    └── test_contract_and_module1_ready.py  # Missing Module 1 field rejections, mismatched IDs & Module 1 integration readiness
+    ├── test_contract_validation.py     # Missing Module 1 field rejections, zero Module 1/application imports & zero-float audit
+    └── test_module_2_standalone.py     # Standalone 12-month settlement, credit carryover & subsidy scenario verification
 ```
 
 ---
@@ -121,19 +121,19 @@ Module 2 imports **only** from root `shared/` and Python standard library (`deci
 
 | Shared Component (`shared/`) | What Module 2 Consumes | Why Centralized |
 |---|---|---|
-| **`shared/models.py`** | **Inputs from Module 1:** `ConsumerRecord`, `SolarInstallationRecord`, `MonthlyBillRecord`<br>**Command Inputs:** `InspectionEventInput`, `PaymentInput`<br>**Outputs:** `AnnualSettlementRecord`, `CreditLedgerState`, `SubsidyRecord`, `PaymentAdjustmentRecord` | Guarantees seamless Module 1 → Module 2 handoff with zero schema drift. |
-| **`shared/enums.py`** | `ConsumerCategory`, `InspectionResult`, `SubsidyStatus`, `PaymentStatus` | Canonical statuses shared with reporting & integration tests. |
-| **`shared/validators.py`** | `require_non_empty_id`, `require_positive_decimal`, `require_non_negative_decimal`, `validate_chronological_date`, `validate_date_order` | Consistent ID/date/amount validation across both modules. |
-| **`shared/exceptions.py`** | `ValidationError`, `DuplicateRecordError`, `EntityNotFoundError`, `ChronologyError`, `IntegrationContractError`, `UnresolvedRuleError` | Explicit failure reporting if Module 1 contract fields or inputs are missing/invalid. |
-| **`shared/precision.py`** | `to_decimal()`, `ZERO`, `quantize_currency()` | Exact `Decimal` arithmetic matching `shared` precision rules. |
-| **`shared/config.py`** + **`shared/rates.py`** | `Module2Config` (`SettlementConfig`, `SubsidyConfig`, `PaymentConfig`) populated strictly from brief constants | Prevents hardcoded numbers inside formulas while protecting unresolved hooks (`M2-UQ-01`..`09`). |
-| **`shared/interfaces.py`** | `SettlementSubsidyProtocol` | Public contract implemented by `services/engine.py`. |
+| **`shared/models/`** | **Inputs from Module 1:** `ConsumerRecord`, `SolarInstallationRecord`, `MonthlyBillRecord`<br>**Command Inputs:** `InspectionEventInput`, `PaymentInput`<br>**Outputs:** `AnnualSettlementRecord`, `CreditLedgerState`, `SubsidyRecord`, `PaymentAdjustmentRecord` | Guarantees seamless Module 1 → Module 2 handoff with zero schema drift. |
+| **`shared/models/enums.py`** | `ConsumerCategory`, `InspectionResult`, `SubsidyStatus`, `PaymentStatus` | Canonical statuses shared with reporting & integration tests. |
+| **`shared/validators/`** | `require_non_empty_id`, `require_positive_decimal`, `require_non_negative_decimal`, `validate_date_order`, `validate_monthly_bill_record` | Consistent ID/date/amount/contract validation across both modules. |
+| **`shared/exceptions/`** | `ValidationError`, `DuplicateRecordError`, `EntityNotFoundError`, `ChronologyError`, `IntegrationContractError`, `UnresolvedRuleError` | Explicit failure reporting if Module 1 contract fields or inputs are missing/invalid. |
+| **`shared/config/precision.py`** | `to_decimal()`, `ZERO`, `quantize_currency()` | Exact `Decimal` arithmetic matching `shared` precision rules. |
+| **`shared/config/` (`settings.py`, `ps081_rules.json`)** | `EngineConfig` (`SettlementConfig`, `SubsidyConfig`, `PaymentConfig`) populated strictly from brief constants | Prevents hardcoded numbers inside formulas while protecting unresolved hooks (`M2-UQ-01`..`09`). |
+| **`shared/interfaces/`** | `SettlementSubsidyProtocol` | Public contract implemented by `engine.py`. |
 
 ---
 
 ## 5. Consumption of Module 1 Inputs & Processing Pipeline
 
-### 5.1 Contract Input Validation (`services/contract_validator.py`)
+### 5.1 Contract Input Validation (`boundary_validator.py`)
 Before running any calculation, Module 2 validates every incoming Module 1 record against `docs/integration-contract.md` and raises explicit errors rather than guessing missing fields:
 - Checks `consumer_id` non-empty and matches between `ConsumerRecord`, `MonthlyBillRecord`, `SolarInstallationRecord`, `InspectionEventInput`, and `PaymentInput` (`ValidationError` / `IntegrationContractError` on mismatch).
 - Checks `MonthlyBillRecord` provides non-null `Decimal` values (`energy_charge_rs >= 0`, `fixed_charge_rs >= 0`, `electricity_duty_rs >= 0`, `gross_bill_rs >= 0`, `closing_bank_kwh >= 0`), valid `(billing_year, billing_month)`, `settlement_year`, `bill_date`, and `due_date == bill_date + 15 days`.
@@ -160,19 +160,18 @@ Before running any calculation, Module 2 validates every incoming Module 1 recor
    - If `days <= 90` and `result == PASS`: `is_lapsed = False`, `penalty = 0`, `final_subsidy_rs = base_subsidy_rs`, `disbursement_date = inspection_date + 30 days`, `status = APPROVED_SCHEDULED`.
    - If `days > 90`: `is_lapsed = True`; if not re-filed → `LAPSED`; if re-filed & `PASS` → `penalty = 0.10 * base_subsidy_rs`, `final_subsidy_rs = base_subsidy_rs - penalty`, `disbursement_date = inspection_date + 30 days`, `status = REFILED_WITH_PENALTY`.
 
-### 5.4 Credit Offset & Payment Settlement (`apply_monthly_settlement_and_payment`)
-1. Consumes Module 1 `MonthlyBillRecord` and retrieves consumer's `opening_credit_rs` (from prior settled years / carry-forward).
-2. Computes credit offset (`BR-12`, `EC-08`):
+### 5.4 Split Credit Offset & Payment Settlement (`apply_bill_credit_offset` + `record_payment`)
+1. `apply_bill_credit_offset(bill)` consumes Module 1 `MonthlyBillRecord` once per `bill_id` (`DuplicateRecordError` if repeated), retrieving `opening_credit_rs` from `credits/manager.py`:
    - `credit_offset = min(opening_credit_rs, bill.gross_bill_rs)`
    - `bill_principal_after_credit = bill.gross_bill_rs - credit_offset`
    - `closing_credit_rs = opening_credit_rs - credit_offset`
-   - Persists updated `CreditLedgerState` entry for `(consumer_id, billing_year, billing_month)` (duplicate billing-month credit deduction blocked).
-3. If `payment` is provided:
-   - Validates `payment.consumer_id == bill.consumer_id` (`ValidationError`), `payment.bill_id == bill.bill_id`, `payment.payment_date >= bill.bill_date`, and `payment.amount_paid_rs >= 0`.
-   - Checks `payment_id` uniqueness AND duplicate bill-settlement guard (`DuplicateRecordError` on duplicate payment record).
+   - Persists updated `CreditLedgerState` and initial `PaymentAdjustmentRecord` (`OFFSET_BY_CREDIT` or `UNPAID`).
+2. `record_payment(bill, payment)` processes cash payments separately (with idempotent credit offset so delayed payments never deduct credit twice):
+   - Validates `payment.consumer_id == bill.consumer_id`, `payment.bill_id == bill.bill_id`, `payment.payment_date >= bill.bill_date`, and `payment.amount_paid_rs >= 0`.
+   - Checks `payment_id` uniqueness AND duplicate bill-settlement guard (`DuplicateRecordError` on repeat or over-settlement).
    - Computes `days_late` vs `bill.due_date` (`bill_date + 15 days`):
      - If `payment.payment_date <= bill.due_date`: `days_late = 0`, `late_interest_rs = Decimal("0.00")`.
-     - If `payment.payment_date > bill.due_date`: `late_interest_base_rs = bill.fixed_charge_rs + bill.energy_charge_rs` (excludes `electricity_duty_rs`), applies `1.5%`/month simple interest prorated by days (`M2-UQ-04`).
+     - If `payment.payment_date > bill.due_date`: `late_interest_base_rs = bill.fixed_charge_rs + bill.energy_charge_rs` (excludes `electricity_duty_rs`), applies `1.5%`/month simple interest prorated by days via `PaymentConfig` hooks (`M2-UQ-04`).
    - Enforces `EC-12` strict rule: `credit_offset` applies **never** to `late_interest_rs`! Total cash payable = `bill_principal_after_credit + late_interest_rs`.
    - Links `PaymentAdjustmentRecord` to `consumer_id`, `bill_id`, `settlement_year`, and active settlement ID.
 
@@ -185,16 +184,16 @@ All tests run via `pytest modules/module_2_settlement_subsidy/tests/` using synt
 | Required Test Category | Test File | Specific Cases Covered (Cross-Ref `docs/test-matrix.md` & `docs/integration-contract.md`) |
 |---|---|---|
 | **1. Valid annual settlement records** | `test_annual_settlement.py` | March settlement with positive banked kWh (`500 * 3.00 = Rs 1500` `TC-R06-01`), April 1 reset confirmation flag, settlement history retrieval by year. |
-| **2. Missing settlement information** | `test_annual_settlement.py`, `test_contract_and_module1_ready.py` | Missing March `closing_bank_kwh`, missing `settlement_year`, non-March record submitted to March settlement, empty IDs (`ValidationError` / `IntegrationContractError` — never inventing defaults). |
+| **2. Missing settlement information** | `test_annual_settlement.py`, `test_contract_validation.py` | Missing March `closing_bank_kwh`, missing `settlement_year`, non-March record submitted to March settlement, empty IDs (`ValidationError` / `IntegrationContractError` — never inventing defaults). |
 | **3. Settlement boundary conditions** | `test_annual_settlement.py`, `test_credits.py` | March closing bank `= 0` (`EC-07` / `TC-R06-02` -> no credit note printed), settlement rollover at April/March boundary, duplicate settlement for same `(consumer_id, settlement_year)` rejected. |
 | **4. Subsidy eligibility** | `test_subsidy.py` | Commercial excluded (`EC-14` / `TC-R08-04`), non-solar consumer excluded (`INELIGIBLE_NO_SOLAR`), `subsidy_eligible=False` flag, commissioning `>= 1 April` vs `31 March` hook (`EC-05`), `PASS` vs `FAIL` vs `PENDING` (`TC-R09-03`). |
 | **5. Subsidy calculation** | `test_subsidy.py` | `<= 2 kW` (`1.5 kW -> 45,000` `TC-R08-01`), fractional `2.5 kW` (`69,000` `EC-03` / `TC-R08-02`), `3 kW` & `>= 3 kW` cap (`5 kW -> 78,000` `TC-R08-03`), Day `90` (`100%`) vs Day `91` (`LAPSED` / `10%` penalty `EC-04` / `TC-R09-01..02`), tranche `+30` days. |
 | **6. Payment validation** | `test_payments.py` | Valid payment linking to `consumer_id` & `bill_id`, mismatched `consumer_id`, negative `amount_paid_rs`, `payment_date < bill_date`, Day 15 (`0` interest) vs Day 16 (`1.5%/mo` simple interest on `energy + fixed` only `TC-R11-01..02`). |
 | **7. Duplicate payments** | `test_payments.py` | Submitting duplicate `payment_id` or duplicate payment for an already-settled bill raises `DuplicateRecordError` without double-counting totals. |
 | **8. Credit processing** | `test_credits.py` | Credit larger than April bill carries remainder to May (`EC-08` / `TC-R12-01`), smaller credit partial offset (`TC-R12-02`), non-cash check, prohibition on offsetting late interest (`EC-12` / `TC-R11-03`). |
-| **9. Invalid financial records** | `test_contract_and_module1_ready.py` | Rejecting `gross_bill_rs != fixed + energy + duty` (`IntegrationContractError`), negative charge values, missing `bill_date`/`due_date`, non-Decimal corruption guards. |
+| **9. Invalid financial records** | `test_contract_validation.py` | Rejecting `gross_bill_rs != fixed + energy + duty` (`IntegrationContractError`), negative charge values, missing `bill_date`/`due_date`, non-Decimal corruption guards. |
 | **10. Settlement report accuracy** | `test_reports.py` | Verifying generated Credit Note statement (`EC-07` suppression), Subsidy Disbursement Schedule formatting, financial totals (`Decimal`) accuracy, and strict separation of `reports/` from math modules. |
-| **11. Integration readiness with Module 1** | `test_contract_and_module1_ready.py` | Consuming full 12-month contract fixture series matching Module 1's `MonthlyBillRecord` output specification (`IT-01..IT-07` shapes). |
+| **11. Integration readiness with Module 1** | `test_contract_validation.py`, `test_module_2_standalone.py` | Consuming full 12-month contract fixture series matching Module 1's `MonthlyBillRecord` output specification (`IT-01..IT-07` shapes) with zero Module 1/application imports. |
 
 ---
 
