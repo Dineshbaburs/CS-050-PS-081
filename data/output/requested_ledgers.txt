@@ -1,12 +1,12 @@
 ======================================================================
-MONTHLY CONSUMER LEDGER — C301 | Rohan Verma | 2026-03
-Category / Load  : domestic | Sanctioned: 3.0 kW | Solar: 3.0 kWp
-Settlement Year  : 2025-2026 | Bill ID: BILL:C301:2026-03
-Meter Validation : ACCEPTED (Raw I/E: 100/300 kWh -> Valid I/E: 100/300 kWh)
-Effective Export : 300 kWh
+MONTHLY CONSUMER LEDGER — C101 | Asha Nair | 2026-03
+Category / Load  : domestic | Sanctioned: 3.0 kW | Solar: 2.5 kWp
+Settlement Year  : 2025-2026 | Bill ID: BILL:C101:2026-03
+Meter Validation : ACCEPTED (Raw I/E: 100/200 kWh -> Valid I/E: 100/200 kWh)
+Effective Export : 200 kWh
   Forfeited Export : 0 kWh (WITHIN_CAP)
-Net Units        : -200 kWh | Net Billed Units: 0 kWh
-Energy Bank (kWh): Open=0 | Drawn=0 | Added=200 | Close=200
+Net Units        : -100 kWh | Net Billed Units: 0 kWh
+Energy Bank (kWh): Open=470 | Drawn=0 | Added=100 | Close=570
 Monthly Charges  : Fixed (3.0 kW) = Rs 150.00 | Energy = Rs 0.00 | Elec. Duty = Rs 0.00
 Gross Bill       : Rs 150.00 | Bill Date/Due: 2026-03-31 / 2026-04-15
 Credit Offset    : Applied=Rs 0.00 | Credit Ledger (Open/Close)=Rs 0.00/Rs 0.00
@@ -15,17 +15,33 @@ Payable / Paid   : Payable=Rs 150.00 | Paid=Rs 0.00 | Outstanding=Rs 150.00 | St
 ======================================================================
 
 ======================================================================
-MONTHLY CONSUMER LEDGER — C301 | Rohan Verma | 2026-04
-Category / Load  : domestic | Sanctioned: 3.0 kW | Solar: 3.0 kWp
-Settlement Year  : 2026-2027 | Bill ID: BILL:C301:2026-04
-Meter Validation : ACCEPTED (Raw I/E: 250/100 kWh -> Valid I/E: 250/100 kWh)
+MONTHLY CONSUMER LEDGER — C101 | Asha Nair | 2026-04
+Category / Load  : domestic | Sanctioned: 3.0 kW | Solar: 2.5 kWp
+Settlement Year  : 2026-2027 | Bill ID: BILL:C101:2026-04
+Meter Validation : ACCEPTED (Raw I/E: 220/100 kWh -> Valid I/E: 220/100 kWh)
 Effective Export : 100 kWh
   Forfeited Export : 0 kWh (WITHIN_CAP)
-Net Units        : 150 kWh | Net Billed Units: 150 kWh
+Net Units        : 120 kWh | Net Billed Units: 120 kWh
 Energy Bank (kWh): Open=0 | Drawn=0 | Added=0 | Close=0
-Monthly Charges  : Fixed (3.0 kW) = Rs 150.00 | Energy = Rs 675.00 | Elec. Duty = Rs 60.75
-Gross Bill       : Rs 885.75 | Bill Date/Due: 2026-04-30 / 2026-05-15
-Credit Offset    : Applied=Rs 600.00 | Credit Ledger (Open/Close)=Rs 600.00/Rs 0.00
-Late Interest    : Rs 0.00 (0 day(s), Base: Rs 825.00)
-Payable / Paid   : Payable=Rs 285.75 | Paid=Rs 0.00 | Outstanding=Rs 285.75 | Status: UNPAID
+Monthly Charges  : Fixed (3.0 kW) = Rs 150.00 | Energy = Rs 510.00 | Elec. Duty = Rs 45.90
+Gross Bill       : Rs 705.90 | Bill Date/Due: 2026-04-30 / 2026-05-15
+Credit Offset    : Applied=Rs 705.90 | Credit Ledger (Open/Close)=Rs 1,710.00/Rs 1,004.10
+Late Interest    : Rs 0.00 (0 day(s), Base: Rs 660.00)
+Payable / Paid   : Payable=Rs 0.00 | Paid=Rs 0.00 | Outstanding=Rs 0.00 | Status: OFFSET_BY_CREDIT
+======================================================================
+
+======================================================================
+MONTHLY CONSUMER LEDGER — C102 | Vikram Rao | 2026-02
+Category / Load  : domestic | Sanctioned: 2.0 kW | Solar: 4.0 kWp
+Settlement Year  : 2025-2026 | Bill ID: BILL:C102:2026-02
+Meter Validation : ESTIMATED (Raw I/E: 150/700 kWh -> Valid I/E: 220.0000/250.0000 kWh)
+Effective Export : 220.0000 kWh
+  Forfeited Export : 30.0000 kWh [FORFEITED]
+Net Units        : 0.0000 kWh | Net Billed Units: 0 kWh
+Energy Bank (kWh): Open=0 | Drawn=0 | Added=0 | Close=0
+Monthly Charges  : Fixed (4.0 kW) = Rs 200.00 | Energy = Rs 0.00 | Elec. Duty = Rs 0.00
+Gross Bill       : Rs 200.00 | Bill Date/Due: 2026-02-28 / 2026-03-15
+Credit Offset    : Applied=Rs 0.00 | Credit Ledger (Open/Close)=Rs 0.00/Rs 0.00
+Late Interest    : Rs 0.00 (0 day(s), Base: Rs 200.00)
+Payable / Paid   : Payable=Rs 200.00 | Paid=Rs 0.00 | Outstanding=Rs 200.00 | Status: UNPAID
 ======================================================================

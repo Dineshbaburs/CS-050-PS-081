@@ -2,21 +2,18 @@
 
 **Project ID:** CS-050  
 **Problem Statement:** PS-081: Rooftop Solar Net-Metering and Subsidy Settlement Engine  
-**Team Composition:** Exactly 2 Members  
-**Document Status:** Reconciled to Implemented Two-Module Architecture (`M1`–`M6`)  
-**Implementation Phase:** Complete & Verified (`shared/`, `modules/module_1_metering_billing/`, `modules/module_2_settlement_subsidy/`, `application/`, `73/73` pytest passing)  
+**Team Composition:** Strictly 2 Active Contributors (Dinesh Babu R S & Edwin Sam Liju)  
+**Document Status:** Reconciled to Completed Two-Module Architecture (Weeks 1–4: Nov 13 – Dec 10, 2026)  
+**Implementation Phase:** Complete & Verified (`shared/`, `modules/module_1_metering_billing/`, `modules/module_2_settlement_subsidy/`, `application/`, `tests/`, `112/112` pytest passing)  
 
 ---
 
-## 1. Official Team Roster
+## 1. Official Two-Member Team Roster
 
-| Member Name | Student ID (Register No.) | Email Address | Assigned Role |
-|---|---|---|---|
-| **Dinesh Babu R S** | **2460360** | `dinesh.babu@btech.christuniversity.in` | Lead Architect & Core Metering/Billing Engineer |
-| **Edwin Sam Liju** | **2460362** | `edwin.sam@btech.christuniversity.in` | Co-Architect & Settlement/Subsidy/Reporting Engineer |
-
-> [!IMPORTANT]
-> **Roster Notice:** Evan Devanand P A (2460365) has been officially removed from Team CS-050. No project tasks, code modules, git commits, documentation deliverables, or viva responsibilities are assigned to him. Team CS-050 is strictly a two-member team.
+| Member Name | Student ID | Verified Email | SSH Host Alias | Workspace | Primary Ownership Scope |
+|---|---|---|---|---|---|
+| **Dinesh Babu R S** | **2460360** | `dinesh.babu@btech.christuniversity.in` | `github-dinesh` | `CS050-Dinesh` | `shared/`, `modules/module_1_metering_billing/`, `application/`, system architecture, Design Document (`docs/design-document.md` / `.pdf`), and end-to-end integration |
+| **Edwin Sam Liju** | **2460362** | `edwin.sam@btech.christuniversity.in` | `github-edwin` | `CS050-Edwin` | `modules/module_2_settlement_subsidy/`, `tests/validation/`, edge-case & business-rule (`BR-01`–`BR-11`) validation suite, and report verification |
 
 ---
 
@@ -25,10 +22,10 @@
 In accordance with the 10 SECONDS assignment brief:
 > *"Split the work into named modules and record in your Week 1 design document which member owns which module. Every member is expected to commit to the repository and will be asked about their own modules in the individual viva."*
 
-The workload is split evenly across functional boundaries to ensure that both members have substantial, distinct domain components to develop, test, and defend during viva examinations:
-- **Dinesh Babu R S** owns the front half of the pipeline: foundational data structures, consumer/solar registration, meter reading ingestion, 0.25 plant factor plausibility validation, historical 3-month rolling average estimation, solar capacity capping & export forfeiture, net energy banking, and domestic/commercial monthly slab billing.
-- **Edwin Sam Liju** owns the second half of the pipeline: March annual settlement at the Rs 3.00/kWh feed-in tariff, credit note generation and carry-forward, central capital subsidy computation, 90-day inspection tracking with 10% lapse penalties, 30-day disbursement scheduling, payment recording with prorated late interest, and final output ledger generation.
-- **Shared Ownership:** Architecture, integration contracts, test matrix design, system integration testing, and final viva preparation.
+The workload is split cleanly across functional and repository boundaries so both members own substantive code, tests, documentation, and viva defense material:
+- **Dinesh Babu R S (`CS050-Dinesh` / `github-dinesh`):** Owns `shared/` foundational contracts/models, `modules/module_1_metering_billing/` (consumer/solar registration, `BR-10` 0.25 plant-factor plausibility & 3-month accepted estimation, `BR-05` capacity cap forfeiture, `BR-01`/`BR-03` monthly banking & April reset, `BR-02`/`BR-04`/`BR-07` tariffs, fixed charges & duty), `application/` CLI orchestrator, system architecture, consolidated Design Document, and end-to-end integration.
+- **Edwin Sam Liju (`CS050-Edwin` / `github-edwin`):** Owns `modules/module_2_settlement_subsidy/` (`BR-06` March `Rs 3.00/kWh` settlement credit notes, `BR-12` rollover balances, `BR-08`/`BR-09` domestic tiered subsidy & 90-day inspection / 10% lapse penalty / 30-day tranche, `BR-11` payment tracking & 1.5%/mo simple late interest, Module 2 financial reports), `tests/validation/` comprehensive validation suite (`BR-01`–`BR-11`, 8 mandatory edge cases, and 15-consumer/180-reading batch verification), and report verification.
+- **Shared Collaboration:** Weekly progress tracking, integration contract reviews, and Pull Request merges into `main`.
 
 ---
 
@@ -190,4 +187,13 @@ Both team members share equal responsibility for cross-cutting tasks:
 | Subsidy Engine | `subsidy` | Edwin Sam Liju | Dinesh Babu R S |
 | Payment & Late Interest | `payment` | Edwin Sam Liju | Dinesh Babu R S |
 | Reporting & Ledgers | `ledger_reporting` | Edwin Sam Liju | Dinesh Babu R S |
-| Testing & QA | Test Suite (`tests/`) | Shared (Dinesh & Edwin) | Both |
+| Testing & Validation | Validation & Edge-Case Suite (`tests/validation/`) | Edwin Sam Liju | Dinesh Babu R S |
+| Integration & E2E | `application/`, `tests/integration/`, `tests/end_to_end/` | Dinesh Babu R S | Edwin Sam Liju |
+
+---
+
+## 6. 5-Minute Demo Video
+
+- **Demo Video Link:** *[5-Minute Walkthrough Video Link — To Be Inserted After Final Upload]*
+- **Narration & Code Demo Script:** [docs/demo-video-script.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/demo-video-script.md)
+- **Weekly Progress Logs:** `docs/weekly-logs/week-1-log.md` through `docs/weekly-logs/week-4-log.md`

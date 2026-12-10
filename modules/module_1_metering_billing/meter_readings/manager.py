@@ -26,6 +26,7 @@ from shared.validators import (
     require_non_negative_decimal,
     validate_billing_period,
     validate_chronological_period,
+    validate_date_order,
 )
 from modules.module_1_metering_billing.meter_readings.estimator import estimate_from_accepted_history
 from modules.module_1_metering_billing.meter_readings.plausibility import evaluate_reading_plausibility
@@ -65,11 +66,34 @@ class MeterReadingManager:
     def repository(self) -> MeterReadingRepository:
         return self._repo
 
+    @staticmethod
+    def _validate_against_connection_date(
+        *,
+        period: BillingPeriod,
+        connection_date: date | None,
+        reading_date: date | None = None,
+        bill_date: date | None = None,
+    ) -> None:
+        if connection_date is None:
+            return
+        if (period.year, period.month) < (connection_date.year, connection_date.month):
+            raise ChronologyError(
+                f"Billing period {period.period_key} precedes consumer connection month "
+                f"{connection_date.year:04d}-{connection_date.month:02d}.",
+                code="PRE_CONNECTION_PERIOD",
+                details={"period": period.period_key, "connection_date": connection_date.isoformat()},
+            )
+        if reading_date is not None:
+            validate_date_order(connection_date, reading_date, "connection_date", "reading_date")
+        if bill_date is not None:
+            validate_date_order(connection_date, bill_date, "connection_date", "bill_date")
+
     def prepare_reading(
         self,
         data: MonthlyReadingInput,
         *,
         installation: SolarInstallationRecord | None,
+        connection_date: date | None = None,
     ) -> PreparedMeterReading:
         """Validate and evaluate reading WITHOUT committing yet (preserves atomicity)."""
         if not isinstance(data, MonthlyReadingInput):
@@ -84,6 +108,12 @@ class MeterReadingManager:
         )
         bill_date = (
             None if data.bill_date is None else parse_iso_date(data.bill_date, "bill_date")
+        )
+        self._validate_against_connection_date(
+            period=period,
+            connection_date=connection_date,
+            reading_date=reading_date,
+            bill_date=bill_date,
         )
         reading_id = (
             require_non_empty_id(data.reading_id, "reading_id")
@@ -180,10 +210,17 @@ class MeterReadingManager:
         billing_month: int,
         installation: SolarInstallationRecord | None,
         bill_date: date | None = None,
+        connection_date: date | None = None,
     ) -> PreparedMeterReading:
         """Handle an explicitly flagged missing month according to missing_reading_policy."""
         cid = require_non_empty_id(consumer_id, "consumer_id")
         period = validate_billing_period(billing_year, billing_month)
+        parsed_bill_date = None if bill_date is None else parse_iso_date(bill_date, "bill_date")
+        self._validate_against_connection_date(
+            period=period,
+            connection_date=connection_date,
+            bill_date=parsed_bill_date,
+        )
         self._repo.ensure_not_duplicate(cid, period.year, period.month)
         validate_chronological_period(self._repo.get_latest_period(cid), period)
 

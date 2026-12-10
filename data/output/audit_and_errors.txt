@@ -1,6 +1,11 @@
 ======================================================================
 CS-050 · PS-081 INTEGRATED AUDIT & ERROR REPORT
-Consumers: 1 | Installations: 1 | Ledgers: 2 | Settlements: 1 | Errors: 0
+Consumers: 4 | Installations: 3 | Ledgers: 24 | Settlements: 4 | Errors: 0
 ----------------------------------------------------------------------
-- APRIL_BANK_RESET: C301 2026-04 opening_bank reset to 0 kWh (BR-06)
+- FORFEITED: C102 2025-11 export=330 exceeded import=200 (solar 4.0 kWp > load 2.0 kW); forfeited=130 kWh
+- REJECTED_IMPLAUSIBLE: C102 2026-02 export=700 exceeds 0.25 PF cap 672.000
+- ESTIMATED: C102 2026-02 using last 3 ACCEPTED months (import_and_export) -> import=220.0000, export=250.0000
+- FORFEITED: C102 2026-02 export=250.0000 exceeded import=220.0000 (solar 4.0 kWp > load 2.0 kW); forfeited=30.0000 kWh
+- APRIL_BANK_RESET: C101 2026-04 opening_bank reset to 0 kWh (BR-06)
+- APRIL_BANK_RESET: C102 2026-04 opening_bank reset to 0 kWh (BR-06)
 ======================================================================

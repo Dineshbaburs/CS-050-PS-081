@@ -18,7 +18,7 @@ from shared.models import (
     SolarInstallationRecord,
     make_bill_id,
 )
-from shared.validators import validate_monthly_bill_record
+from shared.validators import validate_date_order, validate_monthly_bill_record
 from modules.module_1_metering_billing.billing.electricity_duty import calculate_electricity_duty
 from modules.module_1_metering_billing.billing.fixed_charge import calculate_fixed_charge
 from modules.module_1_metering_billing.billing.tariff_slabs import calculate_energy_charge
@@ -99,6 +99,7 @@ def compute_monthly_bill(
         bill_date_override=prepared_reading.bill_date_override,
         config=config,
     )
+    validate_date_order(consumer.connection_date, bill_date, "connection_date", "bill_date")
     due_date = compute_due_date(bill_date, config.payment.grace_period_days)
 
     bill = MonthlyBillRecord(

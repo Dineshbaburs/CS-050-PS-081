@@ -67,6 +67,28 @@ def _resolve_rounding(rounding_mode: str) -> str:
     return SUPPORTED_ROUNDING_MODES[rounding_mode]
 
 
+def _quantize_decimal(
+    value: Decimal,
+    field_name: str,
+    *,
+    places: int,
+    rounding_mode: str,
+) -> Decimal:
+    dec = to_decimal(value, field_name)
+    if places < 0:
+        raise ValidationError(f"{field_name} decimal places cannot be negative.")
+    quantum = Decimal("1") if places == 0 else Decimal(f"1e-{places}")
+    rounding = _resolve_rounding(rounding_mode)
+    try:
+        return dec.quantize(quantum, rounding=rounding)
+    except InvalidOperation as exc:
+        raise ValidationError(
+            f"Field '{field_name}' magnitude ({dec}) exceeds Decimal quantization precision bounds.",
+            code="DECIMAL_PRECISION_OVERFLOW",
+            details={"field": field_name, "value": str(dec)},
+        ) from exc
+
+
 def quantize_currency(
     amount: Decimal,
     *,
@@ -74,11 +96,7 @@ def quantize_currency(
     rounding_mode: str = "ROUND_HALF_UP",
 ) -> Decimal:
     """Round a monetary Decimal value to the configured currency decimal places."""
-    dec = to_decimal(amount, "amount")
-    if places < 0:
-        raise ValidationError("Currency decimal places cannot be negative.")
-    quantum = Decimal("1") if places == 0 else Decimal(f"1e-{places}")
-    return dec.quantize(quantum, rounding=_resolve_rounding(rounding_mode))
+    return _quantize_decimal(amount, "amount", places=places, rounding_mode=rounding_mode)
 
 
 def quantize_kwh(
@@ -88,11 +106,7 @@ def quantize_kwh(
     rounding_mode: str = "ROUND_HALF_UP",
 ) -> Decimal:
     """Round an energy or capacity Decimal value to configured fractional precision."""
-    dec = to_decimal(units, "units")
-    if places < 0:
-        raise ValidationError("Energy decimal places cannot be negative.")
-    quantum = Decimal("1") if places == 0 else Decimal(f"1e-{places}")
-    return dec.quantize(quantum, rounding=_resolve_rounding(rounding_mode))
+    return _quantize_decimal(units, "units", places=places, rounding_mode=rounding_mode)
 
 
 def format_currency_inr(amount: Decimal, *, places: int = 2) -> str:
