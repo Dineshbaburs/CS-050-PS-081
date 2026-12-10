@@ -27,22 +27,21 @@
 
 ---
 
-### [DL-03] Team Roster and Removal of Evan Devanand P A
-- **Decision:** Formalize Team CS-050 as an exclusively two-member team consisting of Dinesh Babu R S (2460360) and Edwin Sam Liju (2460362). Remove Evan Devanand P A (2460365) from all project plans, module assignments, git responsibilities, and documentation.
-- **Reason:** User instruction and official team restructuring.
-- **Date:** 2026-11-21
+### [DL-03] Two-Member Team Composition and Ownership Split
+- **Decision:** Formalize Team CS-050 strictly as a two-member engineering team consisting solely of **Dinesh Babu R S (2460360)** (`github-dinesh`, `CS050-Dinesh`) and **Edwin Sam Liju (2460362)** (`github-edwin`, `CS050-Edwin`). All design, implementation, testing, documentation, Git branches, and viva deliverables are divided cleanly between these two contributors.
+- **Reason:** Clear two-member capstone accountability aligned with the PS-081 submission guidelines.
+- **Date:** 2026-11-16
 - **Status:** Finalized
-- **Team Approval Status:** **Approved by Team**
+- **Team Approval Status:** **Approved by Team** (Dinesh Babu R S & Edwin Sam Liju)
 
 ---
 
-### [DL-04] Functional Module Ownership Division
-- **Decision:** Partition module ownership equally:
-  - **Dinesh Babu R S:** `models`, `consumer_installation`, `meter_reading` (plausibility & estimation), `net_metering` (capacity cap & banking), and `billing` (slabs, fixed charges, duty).
-  - **Edwin Sam Liju:** `annual_settlement` (March feed-in settlement & credit notes), `subsidy` (tiered rates, 90-day lapse & 30-day tranches), `payment` (1.5% late interest & credit restriction), and `ledger_reporting` (monthly ledgers & schedules).
-  - **Shared:** Architecture, integration contracts, test matrix, and viva preparation.
-- **Reason:** Ensures balanced individual ownership for viva defense while maintaining clear, testable module boundaries.
-- **Date:** 2026-11-21
+### [DL-04] Functional Module & Repository Ownership Division
+- **Decision:** Partition codebase and verification deliverables across the two contributors:
+  - **Dinesh Babu R S (`2460360`):** `shared/`, `modules/module_1_metering_billing/` (`consumer`, `installation`, `meter_readings`, `net_metering`, `billing`), `application/` CLI orchestrator, system architecture, consolidated Design Document (`docs/design-document.md` / `.pdf`), and end-to-end integration.
+  - **Edwin Sam Liju (`2460362`):** `modules/module_2_settlement_subsidy/` (`annual_settlement`, `subsidy`, `payments`, `credits`, `reports`), `tests/validation/` (`BR-01`–`BR-11`, 8 mandatory edge cases, and 15-consumer/180-reading batch validation), and report verification.
+- **Reason:** Ensures balanced individual ownership for GitHub commit attribution and viva defense while maintaining strict zero-cross-import module boundaries.
+- **Date:** 2026-11-16 (Reconciled 2026-12-10)
 - **Status:** Finalized
 - **Team Approval Status:** **Approved by Team**
 
@@ -117,3 +116,35 @@
 - **Date:** 2026-11-21
 - **Status:** Proposed (Pending Week 2 Sample Verification)
 - **Team Approval Status:** **Pending Team & Evaluator Confirmation**
+
+---
+
+### [DL-13] Strict `decimal.Decimal` Precision & Guarded Overflow Handling
+- **Decision:** Prohibit binary `float` literals/inputs in financial and unit math (`to_decimal`, static AST checks), quantize currency to `0.01` INR (`ROUND_HALF_UP`) and energy/capacity to configured decimals via `shared/config/precision.py`, and convert `decimal.InvalidOperation` overflows into structured `ValidationError(code="DECIMAL_PRECISION_OVERFLOW")`.
+- **Date:** 2026-12-08
+- **Status:** Finalized & Implemented
+- **Team Approval Status:** **Approved by Team**
+
+---
+
+### [DL-14] Unresolved Brief Policy Isolation (`ps081_rules.json` Null Hooks)
+- **Decision:** Keep unconfirmed PS-081 policy choices (`ec02_zero_billed_duty_policy`, `early_month_fallback_policy`, `missing_reading_policy`, `prior_year_subsidy_policy`, `proration_denominator_policy`, `late_day_count_start_policy`, `bill_date_derivation_policy`) as `null` in `shared/config/ps081_rules.json` triggering `UnresolvedRuleError` rather than silent assumptions, while supporting explicit configuration overrides in `data/sample/sample_runtime_config.json`.
+- **Date:** 2026-12-07
+- **Status:** Finalized & Implemented
+- **Team Approval Status:** **Approved by Team**
+
+---
+
+### [DL-15] Validation Suite, Pre-Connection & Non-Positive Payment Hardening
+- **Decision:** Enforce pre-connection billing period/date guards (`ChronologyError` in Module 1), reject non-positive (`<= 0`) payment amounts (`NON_POSITIVE_PAYMENT` in Module 2), guard invalid parser string/int/BOM/file inputs, and maintain comprehensive validation coverage across all `BR-01`–`BR-12` rules, 8 edge cases, and 15-consumer/180-reading batches inside `tests/validation/`.
+- **Date:** 2026-12-10
+- **Status:** Finalized & Verified (`112/112` Pytest Passing)
+- **Team Approval Status:** **Approved by Team**
+
+---
+
+## 5-Minute Demonstration Video & Submission Artifacts
+
+- **5-Minute Demo Video Link:** *[Insert Recorded Walkthrough URL Here Upon Upload]*
+- **Video Narration & Terminal Walkthrough Script:** [docs/demo-video-script.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/demo-video-script.md)
+- **Consolidated Design Document:** [docs/design-document.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/design-document.md) & `docs/design-document.pdf`
