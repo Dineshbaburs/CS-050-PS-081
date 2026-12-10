@@ -83,7 +83,7 @@ Inside `application/orchestrator.py`, events execute strictly chronologically by
 | **`BR-02`** | Domestic progressive slabs on `net_billed_units` (`0–100 @ 4.00`, `101–200 @ 5.50`, `201–300 @ 7.00`, `>300 @ 8.00`); Commercial flat `Rs 9.00/kWh` | `billing/tariff_slabs.py` | Dinesh Babu R S |
 | **`BR-03`** | Priority bank drawdown `min(opening_bank, net)` runs strictly **before** slab evaluation | `net_metering/banking.py` | Dinesh Babu R S |
 | **`BR-04`** | Fixed charge on $\max(\text{Sanctioned Load}, \text{Solar Capacity})$: `Rs 50/kW` dom, `Rs 150/kW` comm | `billing/fixed_charge.py` | Dinesh Babu R S |
-| **`BR-05`** | If $C > L$, export $> 100\%$ of import is flagged `FORFEITED`; `effective_export = min(E, I)` | `net_metering/capacity_cap.py` | Dinesh Babu R S |
+| **`BR-05`** | If $C > L$, export $> 100$% of import is flagged `FORFEITED`; `effective_export = min(E, I)` | `net_metering/capacity_cap.py` | Dinesh Babu R S |
 | **`BR-06`** | March closing bank $\times \text{Rs } 3.00/\text{kWh}$ -> non-cash Credit Note; omitted if `0`; April 1 bank reset to `0` | `annual_settlement/` | Edwin Sam Liju |
 | **`BR-07`** | Statutory electricity duty: `9%` domestic / `6%` commercial on energy charge only | `billing/electricity_duty.py` | Dinesh Babu R S |
 | **`BR-08`** | Domestic central subsidy (`>= 1 Apr`): `2 kW @ 30,000`, next `1 kW @ 18,000`, capped at `Rs 78,000` (`2.5 kW -> 69,000`); commercial excluded | `subsidy/calculator.py` | Edwin Sam Liju |
@@ -96,7 +96,7 @@ Inside `application/orchestrator.py`, events execute strictly chronologically by
 
 ## 6. Verification Strategy, Edge Cases & Test Summary
 
-All `112/112` automated `pytest` tests pass cleanly (`0` failures, `0` skipped), including Edwin's complete validation suite in `tests/validation/`:
+All `118/118` automated `pytest` tests pass cleanly (`0` failures, `0` skipped), including Edwin's complete validation suite in `tests/validation/`:
 
 | Suite Directory | Owner | Tests | Scope Covered |
 |---|---|---|---|
@@ -104,9 +104,9 @@ All `112/112` automated `pytest` tests pass cleanly (`0` failures, `0` skipped),
 | `modules/module_1_metering_billing/tests/` | Dinesh | `21` | Consumers, installations, `BR-10` Feb 28/29 PF, `BR-05` cap, slabs & rollback |
 | `modules/module_2_settlement_subsidy/tests/` | Edwin | `24` | Contract checks, March settlement, subsidy tiers/90d lapse, Day 15/16 interest, credits, reports |
 | `tests/unit/` | Shared | `17` | Regression hardening (`DEF-05`–`DEF-09`), parser types/BOM/dirs, config validation |
-| `tests/validation/` | Edwin | `22` | `BR-01`–`BR-12` (`12`), all `8` mandatory edge cases (`8`), `15`-consumer / `10`-solar / `180`-reading batch (`2`) |
+| `tests/validation/` | Edwin | `28` | `BR-01`–`BR-12` (`12`), all `8` mandatory edge cases (`8`), `15`-consumer / `180`-reading batch (`2`), audit regressions (`6`) |
 | `tests/integration/` & `tests/end_to_end/` | Dinesh | `11` | Cross-module handoffs, March sequencing, error resilience, CLI entry points & determinism |
-| **Total Repository Suite** | **Both** | **`112`** | **`112/112` PASS (`0` Failed, `0` Skipped)** |
+| **Total Repository Suite** | **Both** | **`118`** | **`118/118` PASS (`0` Failed, `0` Skipped)** |
 
 ### Verification of All 8 Mandatory Edge Cases (`tests/validation/test_edge_cases_validation.py`)
 1. **`EC-01` (`Net == 0`):** Fixed charge only + `Rs 0.00` energy charge + `Rs 0.00` duty.

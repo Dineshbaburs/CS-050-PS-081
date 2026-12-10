@@ -108,6 +108,6 @@ def evaluate_reading_plausibility(
         validated_export_kwh=raw_export_kwh,
         audit_note=(
             f"REJECTED_IMPLAUSIBLE: {consumer_id} {billing_year:04d}-{billing_month:02d} "
-            f"export={raw_export_kwh} exceeds 0.25 PF cap {max_export}"
+            f"export={raw_export_kwh} exceeds {config.validation.plant_capacity_factor} PF cap {max_export}"
         ),
     )

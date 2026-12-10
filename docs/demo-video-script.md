@@ -52,7 +52,7 @@
   .\.venv\Scripts\python.exe -m pytest tests/validation -v
   .\.venv\Scripts\python.exe -m pytest -q
   ```
-- **Visual:** `22 passed` in `tests/validation/` and **`112 passed`** across the complete repository suite.
+- **Visual:** `28 passed` in `tests/validation/` and **`118 passed`** across the complete repository suite.
 - **Talking Points:**
   - Highlight [test_business_rules_validation.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/tests/validation/test_business_rules_validation.py) (`BR-01`–`BR-12`), [test_edge_cases_validation.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/tests/validation/test_edge_cases_validation.py) (all `8` mandatory edge cases including `EC-02` zero billed / nonzero duty base & `31 March` prior-year guard), and [test_sample_batch_validation.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/tests/validation/test_sample_batch_validation.py) (`15` consumers, `10` installations, `180` readings, `6` implausible).
 

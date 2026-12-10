@@ -6,10 +6,9 @@
 **Contract Parties:**
 - **Producer (Module 1):** `modules/module_1_metering_billing` — **Dinesh Babu R S (`2460360`)**
 - **Consumer / Settler (Module 2):** `modules/module_2_settlement_subsidy` — **Edwin Sam Liju (`2460362`)**
-- **Coordinator:** `application/` — Shared (`Dinesh Babu R S` & `Edwin Sam Liju`)
-- **Removed Member:** Evan Devanand P A (`2460365`) has zero contract role or deliverables.
+- **Coordinator:** `application/` — Dinesh Babu R S (reviewed & validated by Edwin Sam Liju)
 
-**Phase Status:** Reconciled to Implemented Two-Module Architecture (`M1`–`M6` Verified — `73/73` Tests Passing)
+**Phase Status:** Reconciled to Implemented Two-Module Architecture (`118/118` Tests Passing, Including `tests/validation/`)
 
 ---
 

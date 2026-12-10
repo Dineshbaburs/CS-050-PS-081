@@ -259,7 +259,7 @@ class MeterReadingManager:
                 max_plausible_export_kwh=max_export,
                 validation_status=ReadingValidationStatus.ESTIMATED,
                 reading_date=None,
-                bill_date_override=bill_date,
+                bill_date_override=parsed_bill_date,
                 audit_notes=(f"MISSING_READING_ZERO_FILL: {cid} {period.period_key}",),
             )
 
@@ -283,7 +283,7 @@ class MeterReadingManager:
                 max_plausible_export_kwh=max_export,
                 validation_status=ReadingValidationStatus.ESTIMATED,
                 reading_date=None,
-                bill_date_override=bill_date,
+                bill_date_override=parsed_bill_date,
                 audit_notes=(f"MISSING_READING_ESTIMATED: {est.audit_note}",),
             )
 

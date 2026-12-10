@@ -11,7 +11,7 @@
 2. Resolved identified defects across parser type checking, config validation, `Decimal` overflow handling, pre-connection period chronology (`DEF-05`, `DEF-06`, `DEF-08`, `DEF-09` by Dinesh), non-positive payment rejection (`DEF-07`), and `test_module2_comprehensive.py` syntax repair (`Edwin`).
 3. Reconciled `docs/module-ownership.md`, `docs/module-division.md`, `docs/decision-log.md`, `shared/README.md`, and `README.md` strictly to the active two-member roster (`Dinesh Babu R S` & `Edwin Sam Liju`) with demo video link section.
 4. Authored consolidated Design Document (`docs/design-document.md`), automated PDF builder (`scripts/build_design_pdf.py`), generated submission PDF (`docs/design-document.pdf`), weekly logs (`docs/weekly-logs/week-{1..4}-log.md`), and 5-minute demo script (`docs/demo-video-script.md`).
-5. Executed full `pytest` suite (`112/112` passing) and CLI sample batch outputs under `data/output/`.
+5. Executed full `pytest` suite (`118/118` passing) and CLI sample batch outputs under `data/output/`.
 
 ---
 
@@ -22,6 +22,7 @@
 | `tests/validation/test_business_rules_validation.py` | Created | **Edwin Sam Liju** | Dinesh Babu R S | Independent validation tests for `BR-01` through `BR-12` (`12` tests) |
 | `tests/validation/test_edge_cases_validation.py` | Created | **Edwin Sam Liju** | Dinesh Babu R S | Exact verification of all `8` mandatory edge cases (`8` tests) |
 | `tests/validation/test_sample_batch_validation.py` | Created | **Edwin Sam Liju** | Dinesh Babu R S | `15`-consumer, `10`-solar, `180`-reading (`6` implausible) + report checks (`2` tests) |
+| `tests/validation/test_audit_regressions.py` | Created | **Edwin Sam Liju** | Dinesh Babu R S | Regression tests for config BOM/corrupt/date bounds, `grace_days`, ISO `bill_date`, configured PF & `--ledger` (`6` tests) |
 | `tests/unit/test_module2_comprehensive.py` | Fixed | **Edwin Sam Liju** | Dinesh Babu R S | Repaired broken import syntax on line 11 (`SyntaxError`) |
 | `modules/module_2_settlement_subsidy/payments/manager.py` | Fixed | **Edwin Sam Liju** | Dinesh Babu R S | `DEF-07`: Reject `amount_paid_rs <= 0` so unpaid bills are not locked |
 | `modules/module_2_settlement_subsidy/boundary_validator.py` | Updated | **Edwin Sam Liju** | Dinesh Babu R S | Removed duplicate March bill invariant call |
@@ -37,4 +38,4 @@
 ---
 
 ## Week 4 Sign-Off
-- **Final Verification Status:** All `112/112` tests pass (`0` failures, `0` skipped); CLI batch generation cleanly produces verified `data/output/` artifacts.
+- **Final Verification Status:** All `118/118` tests pass (`0` failures, `0` skipped); CLI batch generation cleanly produces verified `data/output/` artifacts.

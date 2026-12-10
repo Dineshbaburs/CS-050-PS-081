@@ -7,14 +7,14 @@
 
 ---
 
-## Current Project Status (`112/112` Tests Passing)
+## Current Project Status (`118/118` Tests Passing)
 
 > [!IMPORTANT]
-> **WEEK 4 COMPLETE (`Nov 13 – Dec 10, 2026`): FULL APPLICATION, `112/112` AUTOMATED TESTS, DESIGN DOCUMENT + PDF EXPORT & WEEKLY LOGS COMPLETE**
+> **WEEK 4 COMPLETE (`Nov 13 – Dec 10, 2026`): FULL APPLICATION, `118/118` AUTOMATED TESTS, DESIGN DOCUMENT + PDF EXPORT & WEEKLY LOGS COMPLETE**
 > - **Week 1 (`Nov 13 – Nov 19, 2026`):** Architecture, `shared/` domain models, `BR-01`–`BR-11` registration, 2-member ownership split, decision log — [Week 1 Log](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-1-log.md)
 > - **Week 2 (`Nov 20 – Nov 26, 2026`):** Command/batch ingestion, Module 1 consumer/installation/readings, `BR-10` plant-factor plausibility + 3-month estimation, `BR-05` capacity cap forfeiture, Module 1 unit tests — [Week 2 Log](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-2-log.md)
 > - **Week 3 (`Nov 27 – Dec 3, 2026`):** Module 1 monthly billing + Module 2 annual settlement (`Rs 3.00/kWh`, April 1 reset), central subsidy (`30k/30k/18k`, cap `78k`, 90d/30d/-10% penalty), `1.5%/mo` late interest & all 8 edge cases — [Week 3 Log](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-3-log.md)
-> - **Week 4 (`Dec 4 – Dec 10, 2026`):** Complete `tests/validation/` suite (`22` tests), full `112/112` `pytest` pass, Design Document ([docs/design-document.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/design-document.md) & PDF), 5-min demo script & Week 4 verification — [Week 4 Log](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-4-log.md)
+> - **Week 4 (`Dec 4 – Dec 10, 2026`):** Complete `tests/validation/` suite (`28` tests), full `118/118` `pytest` pass, Design Document ([docs/design-document.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/design-document.md) & PDF), 5-min demo script & Week 4 verification — [Week 4 Log](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-4-log.md)
 
 ---
 
@@ -99,7 +99,7 @@ CS-050-PS-081/
 ├── tests/                                  # Complete automated verification suites
 │   ├── shared/                             # Shared foundation tests (17 tests)
 │   ├── unit/                               # Extended component unit tests (17 tests)
-│   ├── validation/                         # Owner: Edwin Sam Liju — BR-01..12, 8 edge cases & 15-consumer batch (22 tests)
+│   ├── validation/                         # Owner: Edwin Sam Liju — BR-01..12, 8 edge cases, batch & regressions (28 tests)
 │   ├── integration/                        # Cross-module M1 -> M2 handoff & error resilience (5 tests)
 │   └── end_to_end/                         # CLI workflow, QA & 15-consumer simulation (6 tests)
 │
@@ -155,7 +155,7 @@ Generated reports in `data/output/`: `monthly_ledgers.txt`, `credit_notes.txt`, 
 
 ---
 
-## Running Tests (`112/112` Passing)
+## Running Tests (`118/118` Passing)
 
 ```powershell
 # Run Shared foundation unit tests (17 tests)
@@ -170,13 +170,13 @@ Generated reports in `data/output/`: `monthly_ledgers.txt`, `credit_notes.txt`, 
 # Run Extended Unit tests (17 tests)
 .\.venv\Scripts\python.exe -m pytest tests/unit -v
 
-# Run Edwin's Business-Rule, Edge-Case & Batch Validation Suite (22 tests)
+# Run Edwin's Business-Rule, Edge-Case, Batch & Regression Validation Suite (28 tests)
 .\.venv\Scripts\python.exe -m pytest tests/validation -v
 
 # Run Integration (5 tests) and End-to-End (6 tests) suites
 .\.venv\Scripts\python.exe -m pytest tests/integration tests/end_to_end -v
 
-# Run complete repository suite (112 tests)
+# Run complete repository suite (118 tests)
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 

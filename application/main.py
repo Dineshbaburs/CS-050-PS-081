@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 from typing import Sequence
@@ -30,10 +31,11 @@ def _parse_ledger_arg(raw_arg: str) -> LedgerQuery:
     if ":" not in raw_arg:
         raise ValueError(f"Expected CONSUMER_ID:YYYY-MM for --ledger, got {raw_arg!r}.")
     cid, period_part = raw_arg.rsplit(":", 1)
-    parts = period_part.split("-")
-    if len(parts) != 2 or not (parts[0].isdigit() and parts[1].isdigit()):
+    cleaned_period = period_part.strip()
+    if not re.fullmatch(r"\d{4}-\d{1,2}", cleaned_period):
         raise ValueError(f"Expected YYYY-MM period in --ledger, got {raw_arg!r}.")
-    return LedgerQuery(consumer_id=cid.strip(), billing_year=int(parts[0]), billing_month=int(parts[1]))
+    yr_str, mo_str = cleaned_period.split("-")
+    return LedgerQuery(consumer_id=cid.strip(), billing_year=int(yr_str), billing_month=int(mo_str))
 
 
 def _dedupe_queries(queries: Sequence[LedgerQuery]) -> tuple[LedgerQuery, ...]:

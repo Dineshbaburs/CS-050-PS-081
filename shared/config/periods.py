@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -77,25 +78,26 @@ def parse_iso_date(value: date | str, field_name: str = "date") -> date:
 
 def parse_period_key(period_key: str) -> BillingPeriod:
     """Parse a 'YYYY-MM' period identifier string into a BillingPeriod."""
-    if not isinstance(period_key, str) or "-" not in period_key:
+    if not isinstance(period_key, str):
         raise ValidationError(
             f"Billing period key must follow 'YYYY-MM', got {period_key!r}.",
             code="INVALID_PERIOD_KEY",
         )
-    parts = period_key.strip().split("-")
-    if len(parts) != 2 or len(parts[0]) != 4 or not (parts[0].isdigit() and parts[1].isdigit()):
+    cleaned = period_key.strip()
+    if not re.fullmatch(r"\d{4}-\d{1,2}", cleaned):
         raise ValidationError(
             f"Billing period key must follow 'YYYY-MM', got {period_key!r}.",
             code="INVALID_PERIOD_KEY",
         )
-    return BillingPeriod(year=int(parts[0]), month=int(parts[1]))
+    yr_str, mo_str = cleaned.split("-")
+    return BillingPeriod(year=int(yr_str), month=int(mo_str))
 
 
 def compute_due_date(bill_date: date, grace_days: int = 15) -> date:
     """Compute payment due date by adding the configured grace period days to bill_date."""
     bill = parse_iso_date(bill_date, "bill_date")
-    if grace_days < 0:
-        raise ValidationError("grace_days cannot be negative.", code="INVALID_GRACE_DAYS")
+    if isinstance(grace_days, bool) or not isinstance(grace_days, int) or grace_days < 0:
+        raise ValidationError("grace_days must be a non-negative integer.", code="INVALID_GRACE_DAYS")
     return bill + timedelta(days=grace_days)
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Mapping
@@ -220,6 +221,12 @@ class SubsidyConfig:
     def __post_init__(self) -> None:
         if not (1 <= self.scheme_effective_month <= 12) or not (1 <= self.scheme_effective_day <= 31):
             raise ConfigurationError("Invalid scheme effective month/day in SubsidyConfig.")
+        try:
+            date(2024, self.scheme_effective_month, self.scheme_effective_day)
+        except ValueError as exc:
+            raise ConfigurationError(
+                f"Invalid calendar month/day ({self.scheme_effective_month:02d}-{self.scheme_effective_day:02d}) in SubsidyConfig."
+            ) from exc
         if self.tier1_max_kw < 0 or self.tier2_max_kw < self.tier1_max_kw:
             raise ConfigurationError("Invalid subsidy tier thresholds in SubsidyConfig.")
         if (
@@ -371,10 +378,15 @@ class EngineConfig:
 def load_engine_config(config_path: str | Path | None = None) -> EngineConfig:
     """Load EngineConfig from external JSON configuration (defaults to ps081_rules.json)."""
     path = DEFAULT_RULES_CONFIG_PATH if config_path is None else Path(config_path)
+    if path.is_dir():
+        raise ConfigurationError(
+            f"Configuration path '{path}' is a directory, expected a JSON file.",
+            code="INVALID_CONFIG_PATH",
+        )
     try:
-        raw_text = path.read_text(encoding="utf-8")
+        raw_text = path.read_text(encoding="utf-8-sig")
         data = json.loads(raw_text)
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise ConfigurationError(f"Unable to read config file '{path}': {exc}") from exc
     except json.JSONDecodeError as exc:
         raise ConfigurationError(f"Invalid JSON in config file '{path}': {exc}") from exc
