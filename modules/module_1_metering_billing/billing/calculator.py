@@ -74,6 +74,8 @@ def compute_monthly_bill(
         consumer=consumer,
         installation=installation,
         config=config,
+        billing_year=prepared_reading.period.year,
+        billing_month=prepared_reading.period.month,
     )
     energy_charge_rs = calculate_energy_charge(
         category=consumer.category,
@@ -100,6 +102,12 @@ def compute_monthly_bill(
         config=config,
     )
     validate_date_order(consumer.connection_date, bill_date, "connection_date", "bill_date")
+    validate_date_order(
+        date(prepared_reading.period.year, prepared_reading.period.month, 1),
+        bill_date,
+        "billing_period_start",
+        "bill_date",
+    )
     due_date = compute_due_date(bill_date, config.payment.grace_period_days)
 
     bill = MonthlyBillRecord(

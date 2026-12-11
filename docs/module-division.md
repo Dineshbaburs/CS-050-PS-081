@@ -7,7 +7,7 @@
 1. **Dinesh Babu R S** – `2460360` (`dinesh.babu@btech.christuniversity.in`, SSH alias `github-dinesh`, workspace `CS050-Dinesh`) — `shared/`, `modules/module_1_metering_billing/`, `application/`, Design Document, End-to-End Integration
 2. **Edwin Sam Liju** – `2460362` (`edwin.sam@btech.christuniversity.in`, SSH alias `github-edwin`, workspace `CS050-Edwin`) — `modules/module_2_settlement_subsidy/`, `tests/validation/`, Business-Rule & Edge-Case Validation, Report Verification
 
-**Phase Status:** Reconciled to Completed Two-Module Architecture (Weeks 1–4: Nov 13 – Dec 10, 2026; `122/122` Tests Passing)  
+**Phase Status:** Reconciled to Completed Two-Module Architecture (Weeks 1–4: Nov 13 – Dec 10, 2026; `128/128` Tests Passing)  
 **Primary Source of Truth:** Official PS-081 Assignment Brief (`Capstone Project Assignment – Team CS-050 – PS-081_ Rooftop Solar Net-Metering and Subsidy Settlement Engine.pdf`)
 
 ---

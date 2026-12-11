@@ -39,7 +39,7 @@ def test_resilient_error_handling_never_discards_errors_or_corrupts_valid_consum
     { "consumer_id": "C_GHOST", "year": 2026, "month": 2, "import_kwh": "100", "export_kwh": "0" }
   ],
   "payments": [
-    { "payment_id": "PAY-OK", "consumer_id": "C_OK", "bill_id": "BILL:C_OK:2026-02", "payment_date": "2026-03-10", "amount_paid_rs": "300.00" },
+    { "payment_id": "PAY-OK", "consumer_id": "C_OK", "bill_id": "BILL:C_OK:2026-02", "payment_date": "2026-03-10", "amount_paid_rs": "318.00" },
     { "payment_id": "PAY-DUP", "consumer_id": "C_OK", "bill_id": "BILL:C_OK:2026-02", "payment_date": "2026-03-11", "amount_paid_rs": "10.00" },
     { "payment_id": "PAY-ORPHAN", "consumer_id": "C_OK", "bill_id": "BILL:C_OK:2099-01", "payment_date": "2099-01-10", "amount_paid_rs": "100.00" }
   ],
@@ -60,7 +60,7 @@ def test_resilient_error_handling_never_discards_errors_or_corrupts_valid_consum
     assert "C_OK" in result.consumers
     feb_ledger = result.get_ledger("C_OK", 2026, 2)
     assert feb_ledger.bill.gross_bill_rs == Decimal("318.00")  # fixed 100 + energy (50*4=200) + duty 18
-    assert feb_ledger.payment_adjustment.amount_paid_rs == Decimal("300.00")
+    assert feb_ledger.payment_adjustment.amount_paid_rs == Decimal("318.00")
 
     # Every error condition surfaced explicitly — zero silent drops!
     error_codes = {err.code for err in result.errors}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Sequence
 
 from shared.config import BillingPeriod
@@ -53,9 +54,19 @@ class MeterReadingRepository:
         self,
         consumer_id: str,
         expected_periods: Sequence[BillingPeriod],
+        *,
+        connection_date: date | None = None,
     ) -> tuple[BillingPeriod, ...]:
         recorded = {
             BillingPeriod(r.billing_year, r.billing_month)
             for r in self._history_by_consumer.get(consumer_id, ())
         }
-        return tuple(p for p in expected_periods if p not in recorded)
+        return tuple(
+            p
+            for p in expected_periods
+            if p not in recorded
+            and (
+                connection_date is None
+                or (p.year, p.month) >= (connection_date.year, connection_date.month)
+            )
+        )

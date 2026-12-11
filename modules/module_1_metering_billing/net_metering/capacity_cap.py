@@ -43,6 +43,16 @@ def evaluate_capacity_cap(
             status=ExportCapStatus.NOT_APPLICABLE,
         )
 
+    if (billing_year, billing_month) < (
+        installation.commissioning_date.year,
+        installation.commissioning_date.month,
+    ):
+        return CapacityCapResult(
+            effective_export_kwh=validated_export_kwh,
+            forfeited_kwh=ZERO,
+            status=ExportCapStatus.NOT_APPLICABLE,
+        )
+
     allowed_solar_limit = consumer.sanctioned_load_kw * config.net_metering.capacity_cap_ratio
     if installation.capacity_kwp <= allowed_solar_limit:
         return CapacityCapResult(

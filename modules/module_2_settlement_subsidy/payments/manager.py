@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from shared.config import ZERO_CURRENCY, EngineConfig, quantize_currency
-from shared.exceptions import DuplicateRecordError, ValidationError
+from shared.exceptions import ChronologyError, DuplicateRecordError, ValidationError
 from shared.models import (
     MonthlyBillRecord,
     PaymentAdjustmentRecord,
@@ -99,32 +99,62 @@ class PaymentsManager:
         self._repo.ensure_payment_id_unique(payment.payment_id)
 
         existing = self._repo.get_by_bill_id(bill.bill_id)
+        zero = self._quantize(ZERO_CURRENCY)
         if existing is not None and existing.payment_id is not None:
-            raise DuplicateRecordError(
-                f"Bill '{bill.bill_id}' already has recorded payment '{existing.payment_id}'.",
-                code="DUPLICATE_BILL_PAYMENT",
-                details={"bill_id": bill.bill_id, "existing_payment_id": existing.payment_id},
+            can_pay_remaining = (
+                existing.payment_status == PaymentStatus.PARTIALLY_PAID
+                and existing.outstanding_balance_rs > zero
             )
+            if not can_pay_remaining:
+                raise DuplicateRecordError(
+                    f"Bill '{bill.bill_id}' already has recorded payment '{existing.payment_id}'.",
+                    code="DUPLICATE_BILL_PAYMENT",
+                    details={"bill_id": bill.bill_id, "existing_payment_id": existing.payment_id},
+                )
+            if existing.payment_date is not None and payment.payment_date < existing.payment_date:
+                raise ChronologyError(
+                    f"Follow-up payment date {payment.payment_date.isoformat()} precedes prior "
+                    f"payment date {existing.payment_date.isoformat()}.",
+                    code="PAYMENT_CHRONOLOGY_ERROR",
+                )
 
         if existing is not None:
             credit_offset = existing.credit_offset_applied_rs
             principal_after = existing.bill_principal_after_credit_rs
             settlement_link = existing.settlement_id or fallback_settlement_id
+            prior_paid = self._quantize(existing.amount_paid_rs)
         else:
             assert pending_offset is not None, "pending_offset required when bill has no prior offset"
             credit_offset = pending_offset.credit_offset_rs
             principal_after = pending_offset.bill_principal_after_credit_rs
             settlement_link = pending_offset.primary_settlement_id or fallback_settlement_id
+            prior_paid = zero
 
         interest_res = calculate_late_interest(
             bill=bill,
             payment_date=payment.payment_date,
             config=self._config,
         )
+        effective_interest = (
+            self._quantize(max(existing.late_interest_rs, interest_res.late_interest_rs))
+            if existing is not None
+            else interest_res.late_interest_rs
+        )
+        effective_days_late = (
+            max(existing.days_late, interest_res.days_late)
+            if existing is not None
+            else interest_res.days_late
+        )
+        effective_is_late = (
+            (existing.days_late > 0 or interest_res.is_late)
+            if existing is not None
+            else interest_res.is_late
+        )
+
         # EC-12: credit notes offset principal ONLY, never late_interest_rs.
-        total_payable = self._quantize(principal_after + interest_res.late_interest_rs)
+        total_payable = self._quantize(principal_after + effective_interest)
+        remaining_payable = self._quantize(total_payable - prior_paid)
         paid = self._quantize(payment.amount_paid_rs)
-        zero = self._quantize(ZERO_CURRENCY)
 
         if paid <= zero:
             raise ValidationError(
@@ -145,18 +175,25 @@ class PaymentsManager:
                 details={"bill_id": bill.bill_id},
             )
 
-        if paid > total_payable:
+        if paid > remaining_payable:
             raise ValidationError(
-                f"Payment amount {paid} exceeds total payable {total_payable} for bill '{bill.bill_id}'.",
+                f"Payment amount {paid} exceeds total payable {total_payable} "
+                f"(remaining {remaining_payable}) for bill '{bill.bill_id}'.",
                 code="PAYMENT_EXCEEDS_PAYABLE",
-                details={"bill_id": bill.bill_id, "amount_paid": str(paid), "total_payable": str(total_payable)},
+                details={
+                    "bill_id": bill.bill_id,
+                    "amount_paid": str(paid),
+                    "total_payable": str(total_payable),
+                    "remaining_payable": str(remaining_payable),
+                },
             )
 
-        outstanding = self._quantize(total_payable - paid)
+        cumulative_paid = self._quantize(prior_paid + paid)
+        outstanding = self._quantize(total_payable - cumulative_paid)
         if outstanding > zero:
-            status = PaymentStatus.PARTIALLY_PAID if paid > zero else PaymentStatus.UNPAID
+            status = PaymentStatus.PARTIALLY_PAID if cumulative_paid > zero else PaymentStatus.UNPAID
         else:
-            if interest_res.is_late:
+            if effective_is_late:
                 status = PaymentStatus.PAID_LATE
             elif principal_after == zero and credit_offset > zero:
                 status = PaymentStatus.OFFSET_BY_CREDIT
@@ -175,11 +212,11 @@ class PaymentsManager:
             credit_offset_applied_rs=credit_offset,
             bill_principal_after_credit_rs=principal_after,
             payment_date=payment.payment_date,
-            days_late=interest_res.days_late,
+            days_late=effective_days_late,
             late_interest_base_rs=interest_res.late_interest_base_rs,
-            late_interest_rs=interest_res.late_interest_rs,
+            late_interest_rs=effective_interest,
             total_payable_rs=total_payable,
-            amount_paid_rs=paid,
+            amount_paid_rs=cumulative_paid,
             outstanding_balance_rs=outstanding,
             payment_status=status,
         )

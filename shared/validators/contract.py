@@ -121,9 +121,13 @@ def validate_monthly_bill_record(
         )
 
 
-def validate_march_bill_for_settlement(bill: MonthlyBillRecord) -> None:
+def validate_march_bill_for_settlement(
+    bill: MonthlyBillRecord,
+    *,
+    expected_grace_days: int = 15,
+) -> None:
     """Validate that a MonthlyBillRecord is valid and represents a March cycle for BR-06."""
-    validate_monthly_bill_record(bill)
+    validate_monthly_bill_record(bill, expected_grace_days=expected_grace_days)
     if bill.billing_month != 3 or not bill.is_march_settlement_month:
         raise IntegrationContractError(
             f"Annual settlement requires a March billing record (month 3), got {bill.billing_month}.",

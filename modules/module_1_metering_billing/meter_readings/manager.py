@@ -74,19 +74,25 @@ class MeterReadingManager:
         reading_date: date | None = None,
         bill_date: date | None = None,
     ) -> None:
-        if connection_date is None:
-            return
-        if (period.year, period.month) < (connection_date.year, connection_date.month):
+        if connection_date is not None and (period.year, period.month) < (
+            connection_date.year,
+            connection_date.month,
+        ):
             raise ChronologyError(
                 f"Billing period {period.period_key} precedes consumer connection month "
                 f"{connection_date.year:04d}-{connection_date.month:02d}.",
                 code="PRE_CONNECTION_PERIOD",
                 details={"period": period.period_key, "connection_date": connection_date.isoformat()},
             )
+        period_start = date(period.year, period.month, 1)
         if reading_date is not None:
-            validate_date_order(connection_date, reading_date, "connection_date", "reading_date")
+            if connection_date is not None:
+                validate_date_order(connection_date, reading_date, "connection_date", "reading_date")
+            validate_date_order(period_start, reading_date, "billing_period_start", "reading_date")
         if bill_date is not None:
-            validate_date_order(connection_date, bill_date, "connection_date", "bill_date")
+            if connection_date is not None:
+                validate_date_order(connection_date, bill_date, "connection_date", "bill_date")
+            validate_date_order(period_start, bill_date, "billing_period_start", "bill_date")
 
     def prepare_reading(
         self,
@@ -296,6 +302,12 @@ class MeterReadingManager:
         self,
         consumer_id: str,
         expected_periods: Sequence[BillingPeriod],
+        *,
+        connection_date: date | None = None,
     ) -> tuple[BillingPeriod, ...]:
         cid = require_non_empty_id(consumer_id, "consumer_id")
-        return self._repo.detect_missing_periods(cid, expected_periods)
+        return self._repo.detect_missing_periods(
+            cid,
+            expected_periods,
+            connection_date=connection_date,
+        )

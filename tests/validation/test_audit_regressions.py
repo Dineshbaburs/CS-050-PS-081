@@ -302,3 +302,248 @@ def test_compute_due_date_and_subsidy_disbursement_date_overflow_raise_validatio
         assert exc.code == "DATE_OVERFLOW"
     else:
         raise AssertionError("Expected ValidationError for disbursement-date overflow")
+
+
+def test_subsidy_jan_to_mar_subsequent_years_not_treated_as_prior_scheme() -> None:
+    """Fix #4: With default scheme_effective_year=None, Jan-Mar 2026+ plants qualify under >= 2025-04-01."""
+    from datetime import date
+    from decimal import Decimal
+
+    from modules.module_2_settlement_subsidy.engine import Module2SettlementSubsidyEngine
+    from shared.config.settings import load_engine_config
+    from shared.models.enums import ConsumerCategory, InspectionResult, SubsidyStatus
+    from shared.models.inputs import InspectionEventInput
+    from shared.models.records import ConsumerRecord, SolarInstallationRecord
+
+    raw = json.loads(DEFAULT_RULES_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["subsidy"]["prior_year_subsidy_policy"] = "pending_manual_rate"
+    raw["subsidy"]["require_eligible_flag"] = True
+    m2 = Module2SettlementSubsidyEngine(EngineConfig.from_mapping(raw))
+
+    consumer = ConsumerRecord("C-JAN26", "Jan 2026", ConsumerCategory.DOMESTIC, Decimal("3.0"), date(2024, 1, 1), True)
+    inst_jan26 = SolarInstallationRecord("SOL-JAN26", "C-JAN26", Decimal("3.0"), date(2026, 1, 15), True)
+    sub_jan26 = m2.evaluate_subsidy(
+        consumer,
+        inst_jan26,
+        InspectionEventInput("C-JAN26", "SOL-JAN26", date(2026, 2, 10), InspectionResult.PASS),
+    )
+    assert sub_jan26.status == SubsidyStatus.APPROVED_SCHEDULED
+    assert sub_jan26.final_subsidy_rs == Decimal("78000.00")
+
+    consumer_mar31 = ConsumerRecord("C-MAR31", "Mar 2025", ConsumerCategory.DOMESTIC, Decimal("3.0"), date(2024, 1, 1), True)
+    inst_mar31 = SolarInstallationRecord("SOL-MAR31", "C-MAR31", Decimal("3.0"), date(2025, 3, 31), True)
+    sub_mar31 = m2.evaluate_subsidy(consumer_mar31, inst_mar31, None)
+    assert sub_mar31.status == SubsidyStatus.PRIOR_YEAR_PENDING_RATE
+    assert sub_mar31.final_subsidy_rs == Decimal("0.00")
+
+
+def test_pre_commissioning_period_skips_solar_fixed_override_and_capacity_cap() -> None:
+    """Fix #5: Pre-commissioning months use sanctioned_load_kw and do not trigger BR-05 FORFEITED."""
+    from datetime import date
+    from decimal import Decimal
+
+    from application.command_parser import ParsedBatchInput
+    from application.orchestrator import SolarApplicationRunner
+    from shared.models.enums import ConsumerCategory, ExportCapStatus
+    from shared.models.inputs import ConsumerRegistrationInput, MonthlyReadingInput, SolarInstallationInput
+
+    raw = json.loads(DEFAULT_RULES_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["tariff"]["ec02_zero_billed_duty_policy"] = "pre_drawdown_slab_charge"
+    raw["validation"]["estimation_target_fields"] = "import_and_export"
+    raw["validation"]["early_month_fallback_policy"] = "average_available"
+    raw["validation"]["missing_reading_policy"] = "allow_gap"
+    raw["validation"]["non_solar_nonzero_export_policy"] = "reject"
+    raw["net_metering"]["apply_cap_to_estimated_readings"] = True
+    raw["settlement"]["multi_year_credit_rollover"] = True
+    raw["subsidy"]["prior_year_subsidy_policy"] = "pending_manual_rate"
+    raw["subsidy"]["require_eligible_flag"] = True
+    raw["payment"]["proration_denominator_policy"] = "30_days"
+    raw["payment"]["late_day_count_start_policy"] = "from_due_date"
+    raw["precision"]["bill_date_derivation_policy"] = "month_end"
+
+    runner = SolarApplicationRunner(config=EngineConfig.from_mapping(raw))
+    res = runner.run_batch(
+        ParsedBatchInput(
+            consumers=(
+                ConsumerRegistrationInput("PRE-C", "Pre Comm", ConsumerCategory.DOMESTIC, Decimal("2.0"), date(2024, 1, 1)),
+            ),
+            installations=(
+                SolarInstallationInput("SOL-PRE", "PRE-C", Decimal("5.0"), date(2025, 10, 1), True),
+            ),
+            readings=(
+                MonthlyReadingInput("PRE-C", 2025, 5, Decimal("100"), Decimal("300")),
+                MonthlyReadingInput("PRE-C", 2025, 10, Decimal("100"), Decimal("300")),
+            ),
+            inspections=(),
+            payments=(),
+        )
+    )
+    assert not res.errors
+
+    may_ledger = res.get_ledger("PRE-C", 2025, 5)
+    assert may_ledger.bill.billing_capacity_kw == Decimal("2.0")
+    assert may_ledger.bill.fixed_charge_rs == Decimal("100.00")
+    assert may_ledger.reading.export_cap_status == ExportCapStatus.NOT_APPLICABLE
+    assert may_ledger.reading.forfeited_kwh == Decimal("0")
+
+    oct_ledger = res.get_ledger("PRE-C", 2025, 10)
+    assert oct_ledger.bill.billing_capacity_kw == Decimal("5.0")
+    assert oct_ledger.bill.fixed_charge_rs == Decimal("250.00")
+    assert oct_ledger.reading.export_cap_status == ExportCapStatus.FORFEITED
+    assert oct_ledger.reading.forfeited_kwh == Decimal("200")
+
+
+def test_detect_missing_readings_excludes_pre_connection_periods() -> None:
+    """Fix #6: detect_missing_readings ignores periods strictly earlier than consumer.connection_date."""
+    from datetime import date
+    from decimal import Decimal
+
+    from shared.config.periods import BillingPeriod, expected_settlement_periods
+    from shared.models.enums import ConsumerCategory
+    from shared.models.inputs import ConsumerRegistrationInput, MonthlyReadingInput
+
+    raw = json.loads(DEFAULT_RULES_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["precision"]["bill_date_derivation_policy"] = "month_end"
+    m1 = Module1MeteringBillingEngine(config=EngineConfig.from_mapping(raw))
+    m1.register_consumer(
+        ConsumerRegistrationInput("MID-YR", "Mid Year", ConsumerCategory.DOMESTIC, Decimal("2.0"), date(2025, 6, 15))
+    )
+    m1.process_monthly_reading(MonthlyReadingInput("MID-YR", 2025, 6, Decimal("100"), Decimal("0")))
+
+    missing = m1.detect_missing_readings("MID-YR", expected_settlement_periods(2025))
+    assert BillingPeriod(2025, 4) not in missing
+    assert BillingPeriod(2025, 5) not in missing
+    assert missing[0] == BillingPeriod(2025, 7)
+    assert len(missing) == 9
+
+
+def test_reading_date_and_bill_date_cannot_precede_metered_billing_month() -> None:
+    """Fix #7: reading_date and bill_date earlier than the billing month raise ChronologyError."""
+    from datetime import date
+    from decimal import Decimal
+
+    from shared.exceptions import ChronologyError
+    from shared.models.enums import ConsumerCategory
+    from shared.models.inputs import ConsumerRegistrationInput, MonthlyReadingInput
+
+    raw = json.loads(DEFAULT_RULES_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["precision"]["bill_date_derivation_policy"] = "month_end"
+    m1 = Module1MeteringBillingEngine(config=EngineConfig.from_mapping(raw))
+    m1.register_consumer(
+        ConsumerRegistrationInput("DT-CHK", "Date Order", ConsumerCategory.DOMESTIC, Decimal("2.0"), date(2024, 1, 1))
+    )
+
+    with pytest.raises(ChronologyError) as exc_read:
+        m1.process_monthly_reading(
+            MonthlyReadingInput(
+                "DT-CHK",
+                2026,
+                5,
+                Decimal("100"),
+                Decimal("0"),
+                reading_date=date(2026, 4, 30),
+                bill_date=date(2026, 5, 1),
+            )
+        )
+    assert exc_read.value.code == "DATE_ORDER_ERROR"
+
+    with pytest.raises(ChronologyError) as exc_bill:
+        m1.process_monthly_reading(
+            MonthlyReadingInput(
+                "DT-CHK",
+                2026,
+                5,
+                Decimal("100"),
+                Decimal("0"),
+                reading_date=date(2026, 5, 31),
+                bill_date=date(2026, 4, 30),
+            )
+        )
+    assert exc_bill.value.code == "DATE_ORDER_ERROR"
+
+    _, ok_bill = m1.process_monthly_reading(
+        MonthlyReadingInput(
+            "DT-CHK",
+            2026,
+            5,
+            Decimal("100"),
+            Decimal("0"),
+            reading_date=date(2026, 5, 31),
+            bill_date=date(2026, 5, 1),
+        )
+    )
+    assert ok_bill.bill_date == date(2026, 5, 1)
+
+
+def test_partially_paid_bill_accepts_followup_installment_and_blocks_after_settled() -> None:
+    """Fix #8: PARTIALLY_PAID bills accept remaining balance installments; settled bills block extra payments."""
+    from datetime import date
+    from decimal import Decimal
+
+    from modules.module_2_settlement_subsidy.engine import Module2SettlementSubsidyEngine
+    from shared.exceptions import ChronologyError, DuplicateRecordError
+    from shared.models.enums import ConsumerCategory, PaymentStatus
+    from shared.models.inputs import ConsumerRegistrationInput, MonthlyReadingInput, PaymentInput
+
+    raw = json.loads(DEFAULT_RULES_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["payment"]["proration_denominator_policy"] = "30_days"
+    raw["payment"]["late_day_count_start_policy"] = "from_due_date"
+    raw["precision"]["bill_date_derivation_policy"] = "month_end"
+    cfg = EngineConfig.from_mapping(raw)
+
+    m1 = Module1MeteringBillingEngine(cfg)
+    m2 = Module2SettlementSubsidyEngine(cfg)
+    m1.register_consumer(
+        ConsumerRegistrationInput("C-INST", "Installments", ConsumerCategory.DOMESTIC, Decimal("2.0"), date(2024, 1, 1))
+    )
+    _, bill = m1.process_monthly_reading(MonthlyReadingInput("C-INST", 2026, 4, Decimal("100"), Decimal("0")))
+    assert bill.gross_bill_rs == Decimal("536.00")
+
+    part1 = m2.record_payment(bill, PaymentInput("PAY-I1", "C-INST", bill.bill_id, date(2026, 5, 5), Decimal("200.00")))
+    assert part1.payment_status == PaymentStatus.PARTIALLY_PAID
+    assert part1.amount_paid_rs == Decimal("200.00")
+    assert part1.outstanding_balance_rs == Decimal("336.00")
+
+    with pytest.raises(ValidationError, match="exceeds total payable"):
+        m2.record_payment(bill, PaymentInput("PAY-OVER", "C-INST", bill.bill_id, date(2026, 5, 6), Decimal("337.00")))
+
+    with pytest.raises(ChronologyError) as exc_ord:
+        m2.record_payment(bill, PaymentInput("PAY-EARLY", "C-INST", bill.bill_id, date(2026, 5, 4), Decimal("100.00")))
+    assert exc_ord.value.code == "PAYMENT_CHRONOLOGY_ERROR"
+
+    part2 = m2.record_payment(bill, PaymentInput("PAY-I2", "C-INST", bill.bill_id, date(2026, 5, 10), Decimal("336.00")))
+    assert part2.payment_status == PaymentStatus.PAID_ON_TIME
+    assert part2.amount_paid_rs == Decimal("536.00")
+    assert part2.outstanding_balance_rs == Decimal("0.00")
+
+    with pytest.raises(DuplicateRecordError) as exc_dup:
+        m2.record_payment(bill, PaymentInput("PAY-I3", "C-INST", bill.bill_id, date(2026, 5, 11), Decimal("1.00")))
+    assert exc_dup.value.code == "DUPLICATE_BILL_PAYMENT"
+
+
+def test_validate_march_bill_for_settlement_supports_custom_grace_days() -> None:
+    """Fix #11: validate_march_bill_for_settlement accepts configured expected_grace_days != 15."""
+    from datetime import date
+    from decimal import Decimal
+
+    from shared.exceptions import IntegrationContractError
+    from shared.models.enums import ConsumerCategory
+    from shared.models.inputs import ConsumerRegistrationInput, MonthlyReadingInput
+    from shared.validators.contract import validate_march_bill_for_settlement
+
+    raw = json.loads(DEFAULT_RULES_CONFIG_PATH.read_text(encoding="utf-8"))
+    raw["payment"]["grace_period_days"] = 20
+    raw["precision"]["bill_date_derivation_policy"] = "month_end"
+    cfg = EngineConfig.from_mapping(raw)
+
+    m1 = Module1MeteringBillingEngine(cfg)
+    m1.register_consumer(
+        ConsumerRegistrationInput("C-GR20", "Grace 20", ConsumerCategory.DOMESTIC, Decimal("2.0"), date(2024, 1, 1))
+    )
+    _, march_bill = m1.process_monthly_reading(MonthlyReadingInput("C-GR20", 2026, 3, Decimal("100"), Decimal("0")))
+
+    with pytest.raises(IntegrationContractError) as exc_def:
+        validate_march_bill_for_settlement(march_bill)
+    assert exc_def.value.code == "DUE_DATE_INVARIANT_FAILED"
+
+    validate_march_bill_for_settlement(march_bill, expected_grace_days=20)

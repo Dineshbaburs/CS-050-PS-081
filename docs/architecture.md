@@ -123,12 +123,12 @@ classDiagram
 
 ---
 
-## 4. Test Pyramid (`122` Automated Tests Total)
+## 4. Test Pyramid (`128` Automated Tests Total)
 
 - `tests/shared/` — **`17` tests**: `Decimal` bounds, period math, ID normalization, frozen DTO immutability, validator contracts, JSON config loading & `UnresolvedRuleError` guards.
 - `modules/module_1_metering_billing/tests/` — **`21` tests**: Consumers, installations (solar & non-solar), reading validation, Feb 28 PF (`0.25`), 3-month accepted rolling estimation, `C > L` capacity cap (`FORFEITED`), April bank reset, `EC-01`/`EC-02`/`EC-06`/`EC-09`/`EC-10`, duplicate/missing guards.
 - `modules/module_2_settlement_subsidy/tests/` — **`24` tests**: March settlement, zero-bank suppression (`EC-07`), multi-month credit rollover (`EC-08`), commercial/non-solar/`31 March` subsidy rules (`EC-03`/`04`/`05`/`14`), Day 90 vs 91 lapse + 10% penalty, `+30d` tranche, Day 15 vs 16 interest (`EC-11`/`12`), boundary contract validation & zero Module 1/float scan.
 - `tests/unit/` — **`17` tests**: Extended shared, Module 1, Module 2 & application parser regression tests (`DEF-05`–`DEF-09`).
-- `tests/validation/` — **`32` tests**: Complete `BR-01`–`BR-12` validation (`12`), all `8` mandatory edge cases (`8`), `15`-consumer / `180`-reading batch (`2`), and deep audit regressions (`10`).
+- `tests/validation/` — **`38` tests**: Complete `BR-01`–`BR-12` validation (`12`), all `8` mandatory edge cases (`8`), `15`-consumer / `180`-reading batch (`2`), and deep audit regressions (`16`).
 - `tests/integration/` — **`5` tests**: Cross-module M1 -> M2 DTO handoffs, March sequencing, error resilience, missing field rejection.
 - `tests/end_to_end/` — **`6` tests**: CLI execution (`-m application.main` & `application/main.py`), output file generation, package isolation + zero-float AST audit, realistic 15-consumer / 10-solar / 180-reading / 6-implausible simulation, invalid/duplicate batch handling, strict mode fail-fast.

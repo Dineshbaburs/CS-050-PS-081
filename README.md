@@ -13,7 +13,7 @@
 | :--- | :--- | :--- |
 | **Project Overview & Execution Guide** | [README.md](README.md) | Complete |
 | **Consolidated Design Document (PDF & Markdown)** | [docs/design-document.pdf](docs/design-document.pdf) · [docs/design-document.md](docs/design-document.md) | Complete |
-| **Automated Test Suite (`122/122` Passing)** | [tests/](tests/) · [modules/module_1_metering_billing/tests/](modules/module_1_metering_billing/tests/) · [modules/module_2_settlement_subsidy/tests/](modules/module_2_settlement_subsidy/tests/) | Complete (`122 passed`) |
+| **Automated Test Suite (`128/128` Passing)** | [tests/](tests/) · [modules/module_1_metering_billing/tests/](modules/module_1_metering_billing/tests/) · [modules/module_2_settlement_subsidy/tests/](modules/module_2_settlement_subsidy/tests/) | Complete (`128 passed`) |
 | **Architecture & Policy Decision Log** | [docs/decision-log.md](docs/decision-log.md) | Complete |
 | **5-Minute Demo Video & Script** | **[5-Minute Project Walkthrough Video — Paste Uploaded URL Here]** · [docs/demo-video-script.md](docs/demo-video-script.md) | Script ready; add video URL |
 | **Weekly Progress Logs (`Nov 13 – Dec 10, 2026`)** | [Week 1](docs/weekly-logs/week-1-log.md) · [Week 2](docs/weekly-logs/week-2-log.md) · [Week 3](docs/weekly-logs/week-3-log.md) · [Week 4](docs/weekly-logs/week-4-log.md) | Complete |
@@ -113,10 +113,10 @@ CS-050-PS-081/
 │   ├── sample/                             # Standalone 15-consumer JSON batch & runtime policy config
 │   └── output/                             # Generated ledgers, credit notes, schedules & audit logs
 │
-├── tests/                                  # Complete automated verification suites (122 tests total)
+├── tests/                                  # Complete automated verification suites (128 tests total)
 │   ├── shared/                             # Shared foundation tests (17 tests)
 │   ├── unit/                               # Component unit tests (17 tests)
-│   ├── validation/                         # Business rules, edge cases, batch & audit regressions (32 tests)
+│   ├── validation/                         # Business rules, edge cases, batch & audit regressions (38 tests)
 │   ├── integration/                        # Cross-module handoff & error resilience tests (5 tests)
 │   └── end_to_end/                         # CLI workflow & full QA simulation tests (6 tests)
 │
@@ -154,10 +154,10 @@ Generated output files in `data/output/`:
 
 ---
 
-## Running Automated Tests (`122/122` Passing)
+## Running Automated Tests (`128/128` Passing)
 
 ```powershell
-# Run the complete repository test suite (122 tests)
+# Run the complete repository test suite (128 tests)
 .\.venv\Scripts\python.exe -m pytest -v
 
 # Run targeted suites by module or layer
@@ -165,7 +165,7 @@ Generated output files in `data/output/`:
 .\.venv\Scripts\python.exe -m pytest modules/module_1_metering_billing/tests -v  # 21 tests
 .\.venv\Scripts\python.exe -m pytest modules/module_2_settlement_subsidy/tests -v # 24 tests
 .\.venv\Scripts\python.exe -m pytest tests/unit -v                               # 17 tests
-.\.venv\Scripts\python.exe -m pytest tests/validation -v                         # 32 tests
+.\.venv\Scripts\python.exe -m pytest tests/validation -v                         # 38 tests
 .\.venv\Scripts\python.exe -m pytest tests/integration tests/end_to_end -v       # 11 tests
 ```
 

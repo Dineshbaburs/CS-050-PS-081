@@ -180,8 +180,12 @@ class Module1MeteringBillingEngine:
         expected_periods: Sequence[BillingPeriod],
     ) -> tuple[BillingPeriod, ...]:
         cid = require_non_empty_id(consumer_id, "consumer_id")
-        self._consumers.get_consumer(cid)
-        return self._readings.detect_missing_readings(cid, expected_periods)
+        consumer = self._consumers.get_consumer(cid)
+        return self._readings.detect_missing_readings(
+            cid,
+            expected_periods,
+            connection_date=consumer.connection_date,
+        )
 
     def get_bill(
         self, consumer_id: str, billing_year: int, billing_month: int

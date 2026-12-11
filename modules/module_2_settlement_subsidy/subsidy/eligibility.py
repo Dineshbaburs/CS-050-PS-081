@@ -49,6 +49,9 @@ def validate_scheme_effective_year(
         ) from exc
 
 
+_DEFAULT_INITIAL_SCHEME_YEAR = 2025
+
+
 def _is_prior_to_scheme_start(
     commissioning_date: date,
     config: EngineConfig,
@@ -59,7 +62,11 @@ def _is_prior_to_scheme_start(
         return commissioning_date < cutoff_date
     eff_month = config.subsidy.scheme_effective_month
     eff_day = config.subsidy.scheme_effective_day
-    return (commissioning_date.month, commissioning_date.day) < (eff_month, eff_day)
+    try:
+        default_cutoff = date(_DEFAULT_INITIAL_SCHEME_YEAR, eff_month, eff_day)
+    except ValueError:
+        default_cutoff = date(_DEFAULT_INITIAL_SCHEME_YEAR, 3, 1)
+    return commissioning_date < default_cutoff
 
 
 def evaluate_subsidy_eligibility(

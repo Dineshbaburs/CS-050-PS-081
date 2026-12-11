@@ -11,7 +11,7 @@
 2. Resolved identified defects across parser type checking, config validation, `Decimal` overflow handling, pre-connection period chronology (`DEF-05`, `DEF-06`, `DEF-08`, `DEF-09` by Dinesh), non-positive payment rejection (`DEF-07`), and `test_module2_comprehensive.py` syntax repair (`Edwin`).
 3. Reconciled `docs/module-ownership.md`, `docs/module-division.md`, `docs/decision-log.md`, `shared/README.md`, and `README.md` strictly to the active two-member roster (`Dinesh Babu R S` & `Edwin Sam Liju`) with demo video link section.
 4. Authored consolidated Design Document (`docs/design-document.md`), automated PDF builder (`scripts/build_design_pdf.py`), generated submission PDF (`docs/design-document.pdf`), weekly logs (`docs/weekly-logs/week-{1..4}-log.md`), and 5-minute demo script (`docs/demo-video-script.md`).
-5. Executed full `pytest` suite (`122/122` passing) and CLI sample batch outputs under `data/output/`.
+5. Executed full `pytest` suite (`128/128` passing) and CLI sample batch outputs under `data/output/`.
 
 ---
 
@@ -38,4 +38,4 @@
 ---
 
 ## Week 4 Sign-Off
-- **Final Verification Status:** All `122/122` tests pass (`0` failures, `0` skipped); CLI batch generation cleanly produces verified `data/output/` artifacts.
+- **Final Verification Status:** All `128/128` tests pass (`0` failures, `0` skipped); CLI batch generation cleanly produces verified `data/output/` artifacts.

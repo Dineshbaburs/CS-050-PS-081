@@ -23,9 +23,17 @@ def calculate_fixed_charge(
     consumer: ConsumerRecord,
     installation: SolarInstallationRecord | None,
     config: EngineConfig,
+    billing_year: int | None = None,
+    billing_month: int | None = None,
 ) -> FixedChargeResult:
     """Compute BR-04 fixed charge on max(sanctioned_load_kw, solar capacity_kwp)."""
-    if installation is not None and installation.capacity_kwp > consumer.sanctioned_load_kw:
+    commissioned = installation is not None and (
+        billing_year is None
+        or billing_month is None
+        or (billing_year, billing_month)
+        >= (installation.commissioning_date.year, installation.commissioning_date.month)
+    )
+    if commissioned and installation is not None and installation.capacity_kwp > consumer.sanctioned_load_kw:
         capacity_kw = installation.capacity_kwp
         override = True
     else:
