@@ -79,9 +79,17 @@ def evaluate_inspection_outcome(
         )
 
     # Inspection PASS branch (EC-04: Day 90 allowed 100%; Day 91+ lapsed -> must re-file at 10% penalty).
-    disbursement_date = inspection.inspection_date + timedelta(
-        days=config.subsidy.disbursement_delay_days
-    )
+    try:
+        disbursement_date = inspection.inspection_date + timedelta(
+            days=config.subsidy.disbursement_delay_days
+        )
+    except OverflowError as exc:
+        from shared.exceptions import ValidationError as _ValidationError
+
+        raise _ValidationError(
+            f"Disbursement date overflows supported calendar range from {inspection.inspection_date}.",
+            code="DATE_OVERFLOW",
+        ) from exc
     if lapsed:
         if not inspection.is_refiled:
             return InspectionEvaluationResult(

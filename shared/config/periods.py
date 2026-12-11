@@ -98,7 +98,15 @@ def compute_due_date(bill_date: date, grace_days: int = 15) -> date:
     bill = parse_iso_date(bill_date, "bill_date")
     if isinstance(grace_days, bool) or not isinstance(grace_days, int) or grace_days < 0:
         raise ValidationError("grace_days must be a non-negative integer.", code="INVALID_GRACE_DAYS")
-    return bill + timedelta(days=grace_days)
+    try:
+        return bill + timedelta(days=grace_days)
+    except OverflowError as exc:
+        from shared.exceptions import ValidationError as _ValidationError
+
+        raise _ValidationError(
+            f"Due date overflows supported calendar range from {bill} + {grace_days} days.",
+            code="DATE_OVERFLOW",
+        ) from exc
 
 
 def days_elapsed(start_date: date, end_date: date, *, allow_negative: bool = False) -> int:

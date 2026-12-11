@@ -109,5 +109,9 @@ def validate_incoming_payment(
             f"MonthlyBillRecord '{bill.bill_id}' due_date mismatch.",
             code="DUE_DATE_INVARIANT_FAILED",
         )
-    require_non_empty_id(payment.payment_id, "payment_id")
+    normalized_payment_id = require_non_empty_id(payment.payment_id, "payment_id")
+    if normalized_payment_id != payment.payment_id:
+        from dataclasses import replace as _replace
+
+        payment = _replace(payment, payment_id=normalized_payment_id)
     return payment, bill

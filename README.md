@@ -3,187 +3,178 @@
 **Department of Computer Science and Engineering — B.Tech Capstone Project (`6BTCS C`)**  
 **Organization / Evaluation Partner:** 10 SECONDS – Placement Training Team  
 **Language:** Python `3.10+` (verified on Python `3.11.9`, `decimal.Decimal`, `pytest 9.2.0`)  
-**GitHub Repository:** [CS-050-PS-081](https://github.com/Dineshbaburs/CS-050-PS-081)
+**GitHub Repository:** [Dineshbaburs/CS-050-PS-081](https://github.com/Dineshbaburs/CS-050-PS-081)
 
 ---
 
-## Current Project Status (`118/118` Tests Passing)
+## Final Submission Checklist (Week 4)
 
-> [!IMPORTANT]
-> **WEEK 4 COMPLETE (`Nov 13 – Dec 10, 2026`): FULL APPLICATION, `118/118` AUTOMATED TESTS, DESIGN DOCUMENT + PDF EXPORT & WEEKLY LOGS COMPLETE**
-> - **Week 1 (`Nov 13 – Nov 19, 2026`):** Architecture, `shared/` domain models, `BR-01`–`BR-11` registration, 2-member ownership split, decision log — [Week 1 Log](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-1-log.md)
-> - **Week 2 (`Nov 20 – Nov 26, 2026`):** Command/batch ingestion, Module 1 consumer/installation/readings, `BR-10` plant-factor plausibility + 3-month estimation, `BR-05` capacity cap forfeiture, Module 1 unit tests — [Week 2 Log](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-2-log.md)
-> - **Week 3 (`Nov 27 – Dec 3, 2026`):** Module 1 monthly billing + Module 2 annual settlement (`Rs 3.00/kWh`, April 1 reset), central subsidy (`30k/30k/18k`, cap `78k`, 90d/30d/-10% penalty), `1.5%/mo` late interest & all 8 edge cases — [Week 3 Log](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-3-log.md)
-> - **Week 4 (`Dec 4 – Dec 10, 2026`):** Complete `tests/validation/` suite (`28` tests), full `118/118` `pytest` pass, Design Document ([docs/design-document.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/design-document.md) & PDF), 5-min demo script & Week 4 verification — [Week 4 Log](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-4-log.md)
+| Required Deliverable | Repository Location | Status |
+| :--- | :--- | :--- |
+| **Project Overview & Execution Guide** | [README.md](README.md) | Complete |
+| **Consolidated Design Document (PDF & Markdown)** | [docs/design-document.pdf](docs/design-document.pdf) · [docs/design-document.md](docs/design-document.md) | Complete |
+| **Automated Test Suite (`118/118` Passing)** | [tests/](tests/) · [modules/module_1_metering_billing/tests/](modules/module_1_metering_billing/tests/) · [modules/module_2_settlement_subsidy/tests/](modules/module_2_settlement_subsidy/tests/) | Complete (`118 passed`) |
+| **Architecture & Policy Decision Log** | [docs/decision-log.md](docs/decision-log.md) | Complete |
+| **5-Minute Demo Video & Script** | **[5-Minute Project Walkthrough Video — Paste Uploaded URL Here]** · [docs/demo-video-script.md](docs/demo-video-script.md) | Script ready; add video URL |
+| **Weekly Progress Logs (`Nov 13 – Dec 10, 2026`)** | [Week 1](docs/weekly-logs/week-1-log.md) · [Week 2](docs/weekly-logs/week-2-log.md) · [Week 3](docs/weekly-logs/week-3-log.md) · [Week 4](docs/weekly-logs/week-4-log.md) | Complete |
 
 ---
 
-## Project Overview
+## Problem Statement & Scope (`PS-081`)
 
-- **Project ID:** `CS-050`
+- **Team ID:** `CS-050` (`6BTCS C`)
 - **Problem Statement:** `PS-081` — Rooftop Solar Net-Metering and Subsidy Settlement Engine
-- **Domain:** Energy – Rooftop Solar (`Medium-High`)
-- **Execution Mode:** Command-file driven Python engine ([application/main.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/application/main.py)); strictly **no UI**.
+- **Domain & Difficulty:** Energy – Rooftop Solar (`Medium-High`)
+- **Execution Mode:** Command-file driven Python back-end engine ([application/main.py](application/main.py)); strictly **no UI**.
+
+### Core Functional Requirements
+1. **Consumer & Installation Registration:** Register domestic and commercial consumers (sanctioned load in kW, connection date) and rooftop solar installations (capacity in kWp, commissioning date, subsidy eligibility).
+2. **Bidirectional Meter Ingestion:** Ingest monthly import and export kWh readings with plant-factor plausibility checks and 3-month historical rolling estimation for rejected/missing readings.
+3. **Monthly Net Billing & Banking:** Compute monthly net units (`import - export`), apply banked unit drawdown before tariff slabs, calculate tiered domestic or flat commercial energy charges, fixed charges, and electricity duty, and carry surplus units forward across the April–March settlement year.
+4. **Annual March Settlement & Credit Notes:** Settle remaining banked units at the end of March at `Rs 3.00/kWh` into non-cash credit notes adjustable against future bills, and reset the unit bank to `0` on April 1.
+5. **Central Subsidy & Disbursement Schedule:** Calculate PM Surya Ghar tiered domestic subsidy (`Rs 30,000/kW` up to `2 kW`, `Rs 18,000/kW` for `2–3 kW`, capped at `Rs 78,000`), enforce the 90-day inspection deadline (`-10%` lapse refiling penalty), and schedule single-tranche disbursement 30 days after inspection `PASS`.
+6. **Consumer Ledger & Audit Reporting:** Generate monthly consumer ledgers, annual settlement summaries, credit-note registers, subsidy schedules, and structured validation/error logs.
 
 ---
 
-## Official Two-Member Team Roster & Ownership
+## Team Roster & Module Ownership
 
-| Member Name | Register No. | Verified Email | SSH Host Alias | Workspace | Assigned Ownership |
-|---|---|---|---|---|---|
-| **Dinesh Babu R S** | **`2460360`** | `dinesh.babu@btech.christuniversity.in` | `github-dinesh` | `CS050-Dinesh` | `shared/`, [module_1_metering_billing](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/modules/module_1_metering_billing/README.md), `application/`, system architecture, Design Document (`docs/design-document.md`/`.pdf`), and end-to-end integration |
-| **Edwin Sam Liju** | **`2460362`** | `edwin.sam@btech.christuniversity.in` | `github-edwin` | `CS050-Edwin` | [module_2_settlement_subsidy](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/modules/module_2_settlement_subsidy/README.md), `tests/validation/`, edge-case (`EC-01`–`EC-08`) & business-rule (`BR-01`–`BR-11`) validation suite, and report verification |
-
----
-
-## 5-Minute Demonstration Video
-
-- **Demo Video Link:** *[5-Minute Project Walkthrough Video — Placeholder for Uploaded Video URL]*
-- **Terminal & Code Walkthrough Script:** [docs/demo-video-script.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/demo-video-script.md)
+| Member Name | Register No. | Email | Assigned Module & Responsibilities |
+| :--- | :--- | :--- | :--- |
+| **Dinesh Babu R S** | `2460360` | `dinesh.babu@btech.christuniversity.in` | [shared/](shared/) foundation, [module_1_metering_billing](modules/module_1_metering_billing/README.md) (consumer, installation, meter plausibility/estimation, net-metering banking, monthly slab/duty billing), [application/](application/) CLI orchestrator, system architecture, and Design Document ([docs/design-document.pdf](docs/design-document.pdf)) |
+| **Edwin Sam Liju** | `2460362` | `edwin.sam@btech.christuniversity.in` | [module_2_settlement_subsidy](modules/module_2_settlement_subsidy/README.md) (boundary contract validator, annual March settlement, non-cash credit notes, central subsidy & inspection schedule, payment allocation & late interest, report generators) and [tests/validation/](tests/validation/) (`BR-01`–`BR-12`, `EC-01`–`EC-08`, batch & regression suites) |
 
 ---
 
-## Authoritative Project Structure
+## Business Rules (`BR-01`–`BR-11`) & Edge Cases (`EC-01`–`EC-08`)
+
+All regulatory parameters are externalized in [shared/config/ps081_rules.json](shared/config/ps081_rules.json) and computed using exact `decimal.Decimal` arithmetic.
+
+| Rule / Case | Summary of Enforced Logic |
+| :--- | :--- |
+| **BR-01 · Net Units & Banking** | `net = import - export`; positive net is billed after bank drawdown; negative net adds surplus units to the bank within the April–March settlement year. |
+| **BR-02 · Tariff Slabs** | Domestic net billed units: `0–100 kWh @ Rs 4.00`, `101–200 @ Rs 5.50`, `201–300 @ Rs 7.00`, `>300 @ Rs 8.00`. Commercial: flat `Rs 9.00/kWh`. |
+| **BR-03 · Bank Drawdown Order** | Banked units are drawn **before** slab computation (capped at positive net units) so bank credits offset the highest marginal tariff slabs first. |
+| **BR-04 · Fixed Charges** | `Rs 50/kW` domestic and `Rs 150/kW` commercial per month regardless of net units; billed on solar capacity (`kWp`) instead when `capacity_kwp > sanctioned_load_kw`. |
+| **BR-05 · 100% Capacity Cap** | When `capacity_kwp > 100%` of sanctioned load, monthly export above `100%` of import is marked `FORFEITED` and excluded from banking. |
+| **BR-06 · March Settlement** | Remaining March banked units settle at `Rs 3.00/kWh` as a non-cash credit note for future bills; unit bank resets to `0` on `1 April`. |
+| **BR-07 · Electricity Duty** | `9%` domestic and `6%` commercial on energy charge only (excluding fixed charge); minimum bill equals fixed charge plus duty on zero energy. |
+| **BR-08 · Central Subsidy** | Domestic installations commissioned on/after `1 April`: `Rs 30,000/kW` (first `2 kW`) + `Rs 18,000/kW` (third `kW`), capped at `Rs 78,000`; commercial gets `Rs 0`. |
+| **BR-09 · Inspection & Tranche** | Single tranche released `30` days after inspection `PASS`; inspection after `90` days lapses the application and reduces subsidy by `10%` on refiling. |
+| **BR-10 · Plausibility & Estimation** | Readings where `export > capacity_kwp × 24 × days_in_month × 0.25` are `REJECTED` and estimated from the average of the last `3` accepted months. |
+| **BR-11 · Late-Payment Interest** | Bills unpaid after `15` days accrue `1.5%/month` simple interest on energy + fixed charges (prorated by days); credit notes cannot offset interest. |
+| **EC-01 – EC-08 · Edge Cases** | Explicitly verified in [test_edge_cases_validation.py](tests/validation/test_edge_cases_validation.py): zero net month (`EC-01`), bank equals positive net (`EC-02`), `2.5 kW` fractional subsidy `Rs 69,000` (`EC-03`), day `90` vs day `91` inspection (`EC-04`), `31 March` prior-year cutoff (`EC-05`), 28-day February plausibility (`EC-06`), zero-bank March settlement suppressing credit note (`EC-07`), and credit-note carry-forward across bills (`EC-08`). |
+
+---
+
+## Project Architecture & Directory Layout
 
 ```text
 CS-050-PS-081/
-│
 ├── README.md
-├── requirements.txt                        # pytest dev dependency pin
-├── pyproject.toml                          # Package & pytest testpaths config
+├── pyproject.toml                          # Package & pytest configuration
+├── requirements.txt                        # Dev test dependency (pytest)
 │
 ├── shared/                                 # Common foundation (Dinesh Babu R S)
-│   ├── README.md
 │   ├── models/                             # Frozen Decimal DTOs, canonical IDs & Enums
 │   ├── interfaces/                         # Abstract Protocols for Module 1 & Module 2
 │   ├── validators/                         # Reusable ID, Decimal, period & boundary validators
-│   ├── exceptions/                         # Structured SolarEngineError hierarchy & UnresolvedRuleError
+│   ├── exceptions/                         # Structured SolarEngineError & UnresolvedRuleError hierarchy
 │   └── config/                             # Externalized PS-081 rules JSON loader, precision & calendar helpers
 │
 ├── modules/
 │   ├── module_1_metering_billing/          # Owner: Dinesh Babu R S (2460360)
-│   │   ├── __init__.py                     # Exports Module1MeteringBillingEngine
-│   │   ├── engine.py                       # MeteringBillingProtocol facade + atomic commit
-│   │   ├── consumer/
-│   │   ├── installation/
-│   │   ├── meter_readings/
-│   │   ├── net_metering/
-│   │   ├── billing/
-│   │   ├── tests/                          # Standalone Module 1 pytest suite (21 tests)
-│   │   └── README.md
+│   │   ├── consumer/                       # Consumer registration & validation
+│   │   ├── installation/                   # Solar installation registration & eligibility metadata
+│   │   ├── meter_readings/                 # BR-10 plausibility check & 3-month rolling estimation
+│   │   ├── net_metering/                   # BR-05 capacity cap forfeiture & monthly banking ledger
+│   │   ├── billing/                        # BR-02 slabs, BR-04 fixed charges, BR-07 electricity duty
+│   │   ├── engine.py                       # MeteringBillingProtocol facade
+│   │   └── tests/                          # Module 1 unit tests (21 tests)
 │   │
 │   └── module_2_settlement_subsidy/        # Owner: Edwin Sam Liju (2460362)
-│       ├── __init__.py                     # Exports Module2SettlementSubsidyEngine & boundary checks
-│       ├── boundary_validator.py           # Strict Module 1 DTO contract validation
-│       ├── engine.py                       # SettlementSubsidyProtocol facade + atomic commit
-│       ├── annual_settlement/
-│       ├── subsidy/
-│       ├── payments/
-│       ├── credits/
-│       ├── reports/
-│       ├── tests/                          # Standalone Module 2 pytest suite (24 tests)
-│       └── README.md
+│       ├── boundary_validator.py           # Strict Module 1 -> Module 2 DTO contract checks
+│       ├── annual_settlement/              # BR-06 March settlement & April 1 bank reset
+│       ├── subsidy/                        # BR-08 & BR-09 subsidy calculation & inspection schedule
+│       ├── payments/                       # BR-11 payment allocation, grace period & late interest
+│       ├── credits/                        # Non-cash credit note issuance & multi-bill carry-forward
+│       ├── reports/                        # Credit note, subsidy schedule & settlement formatters
+│       ├── engine.py                       # SettlementSubsidyProtocol facade
+│       └── tests/                          # Module 2 unit tests (24 tests)
 │
 ├── application/                            # Unified CLI orchestrator (Dinesh Babu R S)
-│   ├── __init__.py
 │   ├── command_parser.py                   # JSON & pipe-delimited command parser (Decimal-exact)
-│   ├── orchestrator.py                     # Module 1 -> shared -> Module 2 workflow coordinator
-│   ├── report_formatter.py                 # Consolidated ledger & Module 2 report delegation
+│   ├── orchestrator.py                     # End-to-end Module 1 -> shared -> Module 2 workflow
+│   ├── report_formatter.py                 # Consolidated ledger & report output writer
 │   └── main.py                             # Single CLI entry point
 │
 ├── data/
-│   ├── input/                              # Command-line sample inputs (`sample_discom_commands.txt`)
-│   ├── sample/                             # Standalone JSON batch & runtime config
+│   ├── input/                              # Pipe-delimited sample commands (`sample_discom_commands.txt`)
+│   ├── sample/                             # Standalone 15-consumer JSON batch & runtime policy config
 │   └── output/                             # Generated ledgers, credit notes, schedules & audit logs
 │
-├── tests/                                  # Complete automated verification suites
+├── tests/                                  # Complete automated verification suites (118 tests total)
 │   ├── shared/                             # Shared foundation tests (17 tests)
-│   ├── unit/                               # Extended component unit tests (17 tests)
-│   ├── validation/                         # Owner: Edwin Sam Liju — BR-01..12, 8 edge cases, batch & regressions (28 tests)
-│   ├── integration/                        # Cross-module M1 -> M2 handoff & error resilience (5 tests)
-│   └── end_to_end/                         # CLI workflow, QA & 15-consumer simulation (6 tests)
+│   ├── unit/                               # Component unit tests (17 tests)
+│   ├── validation/                         # Business rules, edge cases, batch & audit regressions (28 tests)
+│   ├── integration/                        # Cross-module handoff & error resilience tests (5 tests)
+│   └── end_to_end/                         # CLI workflow & full QA simulation tests (6 tests)
 │
 ├── docs/                                   # Design Document + PDF, specs, weekly logs, video script & diagrams
-│   ├── design-document.md
-│   ├── design-document.pdf
-│   ├── demo-video-script.md
-│   ├── weekly-logs/
-│   └── diagrams/
-└── scripts/                                # Visual diagram & Design PDF generator scripts
+└── scripts/                                # Diagram & Design Document PDF generator scripts
 ```
 
 ---
 
-## Installation & Environment Setup
+## Setup & Execution (`application/main.py`)
 
-Requires **Python 3.10+** (verified on **Python 3.11.9**, Windows PowerShell):
+### 1. Environment Setup (Python 3.10+)
 
 ```powershell
-# 1. Create and activate virtual environment
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-
-# 2. Install pytest (runtime engine uses Python stdlib only)
 pip install -r requirements.txt
-
-# 3. Verify package imports cleanly
-.\.venv\Scripts\python.exe -c "import shared, modules.module_1_metering_billing, modules.module_2_settlement_subsidy, application; print('ALL_IMPORTS_OK')"
 ```
 
----
+### 2. Run the Settlement Engine
 
-## Configuration
-
-All regulatory rates, slabs, subsidy tiers, grace periods, and precision settings live strictly outside business formulas in [ps081_rules.json](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/config/ps081_rules.json):
-
-- **Default strict rules (`--config` omitted):** Loads [ps081_rules.json](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/shared/config/ps081_rules.json). Unconfirmed PS-081 policy ambiguities remain `null` and trigger `UnresolvedRuleError` rather than inventing assumptions unless explicit fields (such as `bill_date`) are supplied in input rows.
-- **Demo/Sample override config (`--config`):** Pass [sample_runtime_config.json](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/data/sample/sample_runtime_config.json) when running multi-month demos that exercise `EC-02`, early-month `BR-10` fallback, `BR-05` cap on estimated readings, or `BR-11` late-payment proration.
-
----
-
-## User Execution Guide (`application/main.py`)
+- **Default strict rules (`--config` omitted):** Loads [shared/config/ps081_rules.json](shared/config/ps081_rules.json), raising `UnresolvedRuleError` on unspecified policy ambiguities unless explicit input fields are provided.
+- **Sample/Demo override config (`--config`):** Loads [data/sample/sample_runtime_config.json](data/sample/sample_runtime_config.json) for multi-month batch runs covering all edge cases.
 
 ```powershell
-# Run JSON sample batch with runtime policy config and print C101 April ledger
+# Run JSON batch simulation and print consumer C101 April 2026 ledger
 .\.venv\Scripts\python.exe -m application.main --input data/sample/sample_discom_batch.json --config data/sample/sample_runtime_config.json --output-dir data/output --ledger C101:2026-04 --strict
 
-# Run pipe-delimited command file directly against default ps081_rules.json
+# Run pipe-delimited command file against default ps081_rules.json
 .\.venv\Scripts\python.exe application/main.py --input data/input/sample_discom_commands.txt --output-dir data/output --ledger C301:2026-04 --strict
 ```
 
-Generated reports in `data/output/`: `monthly_ledgers.txt`, `credit_notes.txt`, `subsidy_schedule.txt`, `settlement_summaries.txt`, `audit_and_errors.txt`, `requested_ledgers.txt`, and `batch_summary.json`.
+Generated output files in `data/output/`:
+- [monthly_ledgers.txt](data/output/monthly_ledgers.txt) · [settlement_summaries.txt](data/output/settlement_summaries.txt) · [credit_notes.txt](data/output/credit_notes.txt) · [subsidy_schedule.txt](data/output/subsidy_schedule.txt) · [requested_ledgers.txt](data/output/requested_ledgers.txt) · [audit_and_errors.txt](data/output/audit_and_errors.txt) · [batch_summary.json](data/output/batch_summary.json)
 
 ---
 
-## Running Tests (`118/118` Passing)
+## Running Automated Tests (`118/118` Passing)
 
 ```powershell
-# Run Shared foundation unit tests (17 tests)
-.\.venv\Scripts\python.exe -m pytest tests/shared -v
-
-# Run Module 1 unit tests (21 tests)
-.\.venv\Scripts\python.exe -m pytest modules/module_1_metering_billing/tests -v
-
-# Run Module 2 unit tests (24 tests)
-.\.venv\Scripts\python.exe -m pytest modules/module_2_settlement_subsidy/tests -v
-
-# Run Extended Unit tests (17 tests)
-.\.venv\Scripts\python.exe -m pytest tests/unit -v
-
-# Run Edwin's Business-Rule, Edge-Case, Batch & Regression Validation Suite (28 tests)
-.\.venv\Scripts\python.exe -m pytest tests/validation -v
-
-# Run Integration (5 tests) and End-to-End (6 tests) suites
-.\.venv\Scripts\python.exe -m pytest tests/integration tests/end_to_end -v
-
-# Run complete repository suite (118 tests)
+# Run the complete repository test suite (118 tests)
 .\.venv\Scripts\python.exe -m pytest -v
+
+# Run targeted suites by module or layer
+.\.venv\Scripts\python.exe -m pytest tests/shared -v                             # 17 tests
+.\.venv\Scripts\python.exe -m pytest modules/module_1_metering_billing/tests -v  # 21 tests
+.\.venv\Scripts\python.exe -m pytest modules/module_2_settlement_subsidy/tests -v # 24 tests
+.\.venv\Scripts\python.exe -m pytest tests/unit -v                               # 17 tests
+.\.venv\Scripts\python.exe -m pytest tests/validation -v                         # 28 tests
+.\.venv\Scripts\python.exe -m pytest tests/integration tests/end_to_end -v       # 11 tests
 ```
 
 ---
 
-## Submission Deliverables & Documentation Index
-- **Consolidated Design Document & PDF:** [design-document.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/design-document.md) · `docs/design-document.pdf` ([build_design_pdf.py](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/scripts/build_design_pdf.py))
-- **Weekly Progress Logs (Nov 13 – Dec 10, 2026):** [week-1-log.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-1-log.md) · [week-2-log.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-2-log.md) · [week-3-log.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-3-log.md) · [week-4-log.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/weekly-logs/week-4-log.md)
-- **5-Minute Demo Walkthrough Script:** [demo-video-script.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/demo-video-script.md)
-- **Architecture, Modules, Contracts & Decisions:** [architecture.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/architecture.md) · [module-ownership.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/module-ownership.md) · [module-division.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/module-division.md) · [integration-contract.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/integration-contract.md) · [business-rules.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/business-rules.md) · [edge-cases.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/edge-cases.md) · [decision-log.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/decision-log.md) · [data-dictionary.md](file:///c:/Users/rsddi/Desktop/OneDrive%20-%20CHRIST%20UNIVERSITY/Capstone%20Project/CS-050-PS-081/docs/data-dictionary.md)
+## Documentation & Evaluation Index
+
+- **Design Document & PDF:** [docs/design-document.md](docs/design-document.md) · [docs/design-document.pdf](docs/design-document.pdf) (built via [scripts/build_design_pdf.py](scripts/build_design_pdf.py))
+- **Architecture & Contracts:** [docs/architecture.md](docs/architecture.md) · [docs/integration-contract.md](docs/integration-contract.md) · [docs/data-dictionary.md](docs/data-dictionary.md) · [docs/system-workflow.md](docs/system-workflow.md) · [docs/diagrams/README.md](docs/diagrams/README.md)
+- **Specifications & Decisions:** [docs/business-rules.md](docs/business-rules.md) · [docs/edge-cases.md](docs/edge-cases.md) · [docs/decision-log.md](docs/decision-log.md) · [docs/acceptance-criteria.md](docs/acceptance-criteria.md)
+- **QA & Viva Readiness:** [docs/final-test-report.md](docs/final-test-report.md) · [docs/test-matrix.md](docs/test-matrix.md) · [docs/viva-preparation.md](docs/viva-preparation.md)
+- **Evaluation Alignment (`100` Marks):** Business-Rule Correctness (`40`) · Domain Design (`20`) · Validation (`15`) · Tests (`10`) · Code Quality (`5`) · Viva (`10`)

@@ -38,6 +38,9 @@ class SubsidyManager:
         *,
         scheme_effective_year: int | None = None,
     ) -> None:
+        from .eligibility import validate_scheme_effective_year
+
+        validate_scheme_effective_year(scheme_effective_year, config)
         self._config = config
         self._scheme_effective_year = scheme_effective_year
         self._repo = SubsidyRepository()

@@ -20,15 +20,45 @@ class SubsidyEligibilityResult:
     reason: str = ""
 
 
+def validate_scheme_effective_year(
+    scheme_effective_year: int | None,
+    config: EngineConfig,
+) -> date | None:
+    """Validate optional scheme_effective_year and return its concrete cutoff date."""
+    if scheme_effective_year is None:
+        return None
+    from shared.exceptions import ConfigurationError
+
+    if isinstance(scheme_effective_year, bool) or not isinstance(
+        scheme_effective_year, int
+    ) or not (2000 <= scheme_effective_year <= 2099):
+        raise ConfigurationError(
+            "scheme_effective_year must be an integer between 2000 and 2099 "
+            f"(got {scheme_effective_year!r}).",
+            code="INVALID_SCHEME_EFFECTIVE_YEAR",
+        )
+    eff_month = config.subsidy.scheme_effective_month
+    eff_day = config.subsidy.scheme_effective_day
+    try:
+        return date(scheme_effective_year, eff_month, eff_day)
+    except ValueError as exc:
+        raise ConfigurationError(
+            f"Configured scheme cutoff date {scheme_effective_year}-{eff_month:02d}-{eff_day:02d} "
+            "is not a valid calendar date.",
+            code="INVALID_SCHEME_EFFECTIVE_YEAR",
+        ) from exc
+
+
 def _is_prior_to_scheme_start(
     commissioning_date: date,
     config: EngineConfig,
     scheme_effective_year: int | None,
 ) -> bool:
+    cutoff_date = validate_scheme_effective_year(scheme_effective_year, config)
+    if cutoff_date is not None:
+        return commissioning_date < cutoff_date
     eff_month = config.subsidy.scheme_effective_month
     eff_day = config.subsidy.scheme_effective_day
-    if scheme_effective_year is not None:
-        return commissioning_date < date(scheme_effective_year, eff_month, eff_day)
     return (commissioning_date.month, commissioning_date.day) < (eff_month, eff_day)
 
 

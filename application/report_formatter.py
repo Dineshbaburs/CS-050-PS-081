@@ -121,8 +121,21 @@ def write_batch_outputs(
     requested_ledgers: Sequence[MonthlyConsumerLedger] = (),
 ) -> tuple[Path, ...]:
     """Write structured integrated output reports to the configured output folder."""
+    from shared.exceptions import ValidationError as _ValidationError
+
     out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
+    if out.exists() and not out.is_dir():
+        raise _ValidationError(
+            f"Output directory path '{out}' exists and is not a directory.",
+            code="INVALID_OUTPUT_DIR",
+        )
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise _ValidationError(
+            f"Cannot create output directory '{out}': {exc}",
+            code="INVALID_OUTPUT_DIR",
+        ) from exc
 
     files: dict[str, str] = {
         "monthly_ledgers.txt": format_all_ledgers(result),
