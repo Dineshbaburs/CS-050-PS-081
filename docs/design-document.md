@@ -96,7 +96,7 @@ Inside `application/orchestrator.py`, events execute strictly chronologically by
 
 ## 6. Verification Strategy, Edge Cases & Test Summary
 
-All `118/118` automated `pytest` tests pass cleanly (`0` failures, `0` skipped), including Edwin's complete validation suite in `tests/validation/`:
+All `122/122` automated `pytest` tests pass cleanly (`0` failures, `0` skipped), including Edwin's complete validation suite in `tests/validation/`:
 
 | Suite Directory | Owner | Tests | Scope Covered |
 |---|---|---|---|
@@ -104,9 +104,9 @@ All `118/118` automated `pytest` tests pass cleanly (`0` failures, `0` skipped),
 | `modules/module_1_metering_billing/tests/` | Dinesh | `21` | Consumers, installations, `BR-10` Feb 28/29 PF, `BR-05` cap, slabs & rollback |
 | `modules/module_2_settlement_subsidy/tests/` | Edwin | `24` | Contract checks, March settlement, subsidy tiers/90d lapse, Day 15/16 interest, credits, reports |
 | `tests/unit/` | Shared | `17` | Regression hardening (`DEF-05`–`DEF-09`), parser types/BOM/dirs, config validation |
-| `tests/validation/` | Edwin | `28` | `BR-01`–`BR-12` (`12`), all `8` mandatory edge cases (`8`), `15`-consumer / `180`-reading batch (`2`), audit regressions (`6`) |
+| `tests/validation/` | Edwin | `32` | `BR-01`–`BR-12` (`12`), all `8` mandatory edge cases (`8`), `15`-consumer / `180`-reading batch (`2`), audit regressions (`10`) |
 | `tests/integration/` & `tests/end_to_end/` | Dinesh | `11` | Cross-module handoffs, March sequencing, error resilience, CLI entry points & determinism |
-| **Total Repository Suite** | **Both** | **`118`** | **`118/118` PASS (`0` Failed, `0` Skipped)** |
+| **Total Repository Suite** | **Both** | **`122`** | **`122/122` PASS (`0` Failed, `0` Skipped)** |
 
 ### Verification of All 8 Mandatory Edge Cases (`tests/validation/test_edge_cases_validation.py`)
 1. **`EC-01` (`Net == 0`):** Fixed charge only + `Rs 0.00` energy charge + `Rs 0.00` duty.

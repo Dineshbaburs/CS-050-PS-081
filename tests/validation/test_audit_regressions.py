@@ -122,3 +122,183 @@ def test_cli_ledger_arg_handles_whitespace_and_rejects_unicode_digits(tmp_path: 
     )
     assert main(["--input", str(input_file), "--output-dir", str(tmp_path / "out"), "--ledger", "C1: 2026-04 ", "--strict"]) == 0
     assert main(["--input", str(input_file), "--output-dir", str(tmp_path / "out"), "--ledger", "C1:202\u00b2-04"]) == 1
+
+
+def test_duplicate_payment_id_with_whitespace_is_rejected() -> None:
+    """Surrounding whitespace in payment_id must normalize and block duplicates."""
+    from datetime import date
+    from decimal import Decimal
+
+    from modules.module_1_metering_billing.engine import Module1MeteringBillingEngine
+    from modules.module_2_settlement_subsidy.engine import Module2SettlementSubsidyEngine
+    from shared.config.settings import load_engine_config
+    from shared.exceptions import DuplicateRecordError
+    from shared.models.enums import ConsumerCategory
+    from shared.models.inputs import (
+        ConsumerRegistrationInput,
+        MonthlyReadingInput,
+        PaymentInput,
+    )
+
+    cfg = load_engine_config()
+    m1 = Module1MeteringBillingEngine(cfg)
+    m1.register_consumer(
+        ConsumerRegistrationInput(
+            "C-WS-PAY",
+            "Whitespace Payment Test",
+            ConsumerCategory.DOMESTIC,
+            Decimal("3.00"),
+            date(2024, 1, 1),
+        )
+    )
+    b1 = m1.process_monthly_reading(
+        MonthlyReadingInput(
+            "C-WS-PAY",
+            2025,
+            4,
+            Decimal("100.00"),
+            Decimal("0.00"),
+            date(2025, 4, 30),
+            bill_date=date(2025, 5, 1),
+        )
+    )[-1]
+    b2 = m1.process_monthly_reading(
+        MonthlyReadingInput(
+            "C-WS-PAY",
+            2025,
+            5,
+            Decimal("100.00"),
+            Decimal("0.00"),
+            date(2025, 5, 31),
+            bill_date=date(2025, 6, 1),
+        )
+    )[-1]
+
+    m2a = Module2SettlementSubsidyEngine(cfg)
+    p1 = m2a.record_payment(
+        b1,
+        PaymentInput(" PAY-DUP ", "C-WS-PAY", b1.bill_id, b1.bill_date, b1.gross_bill_rs),
+    )
+    assert p1.payment_id == "PAY-DUP"
+    try:
+        m2a.record_payment(
+            b2,
+            PaymentInput("PAY-DUP", "C-WS-PAY", b2.bill_id, b2.bill_date, b2.gross_bill_rs),
+        )
+    except DuplicateRecordError as exc:
+        assert exc.code == "DUPLICATE_PAYMENT_ID"
+    else:
+        raise AssertionError("Expected DuplicateRecordError for normalized payment_id")
+
+    m2b = Module2SettlementSubsidyEngine(cfg)
+    m2b.record_payment(
+        b1,
+        PaymentInput("PAY-DUP", "C-WS-PAY", b1.bill_id, b1.bill_date, b1.gross_bill_rs),
+    )
+    try:
+        m2b.record_payment(
+            b2,
+            PaymentInput(" PAY-DUP ", "C-WS-PAY", b2.bill_id, b2.bill_date, b2.gross_bill_rs),
+        )
+    except DuplicateRecordError as exc:
+        assert exc.code == "DUPLICATE_PAYMENT_ID"
+    else:
+        raise AssertionError("Expected DuplicateRecordError for padded duplicate payment_id")
+
+
+def test_cli_output_dir_pointing_to_existing_file_exits_1(tmp_path, capsys) -> None:
+    """CLI must return exit code 1 with clear error when --output-dir is an existing file."""
+    from application.main import main
+
+    bad_out = tmp_path / "regular_file.txt"
+    bad_out.write_text("not a directory", encoding="utf-8")
+
+    rc = main(
+        [
+            "--input",
+            "data/input/sample_discom_commands.txt",
+            "--output-dir",
+            str(bad_out),
+        ]
+    )
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert "FATAL ERROR:" in captured.err
+    assert "not a directory" in captured.err
+
+
+def test_invalid_scheme_effective_year_and_nonleap_feb29_raise_configuration_error() -> None:
+    """Invalid scheme_effective_year or non-leap Feb 29 cutoff must raise ConfigurationError."""
+    import dataclasses
+
+    from modules.module_2_settlement_subsidy.engine import Module2SettlementSubsidyEngine
+    from shared.config.settings import load_engine_config
+    from shared.exceptions import ConfigurationError
+
+    cfg = load_engine_config()
+    for bad_year in (-5, 0, 1999, 2100, True):
+        try:
+            Module2SettlementSubsidyEngine(cfg, scheme_effective_year=bad_year)  # type: ignore[arg-type]
+        except ConfigurationError as exc:
+            assert exc.code == "INVALID_SCHEME_EFFECTIVE_YEAR"
+        else:
+            raise AssertionError(f"Expected ConfigurationError for year {bad_year!r}")
+
+    cfg_feb29 = dataclasses.replace(
+        cfg,
+        subsidy=dataclasses.replace(
+            cfg.subsidy,
+            scheme_effective_month=2,
+            scheme_effective_day=29,
+        ),
+    )
+    try:
+        Module2SettlementSubsidyEngine(cfg_feb29, scheme_effective_year=2025)
+    except ConfigurationError as exc:
+        assert exc.code == "INVALID_SCHEME_EFFECTIVE_YEAR"
+    else:
+        raise AssertionError("Expected ConfigurationError for 2025-02-29 cutoff")
+
+    leap_engine = Module2SettlementSubsidyEngine(cfg_feb29, scheme_effective_year=2024)
+    assert leap_engine.config.subsidy.scheme_effective_day == 29
+
+
+def test_compute_due_date_and_subsidy_disbursement_date_overflow_raise_validation_error() -> None:
+    """Calendar overflow in due-date or subsidy disbursement calculation raises ValidationError."""
+    from datetime import date
+    from decimal import Decimal
+
+    from modules.module_2_settlement_subsidy.subsidy.inspection import (
+        evaluate_inspection_outcome,
+    )
+    from shared.config.periods import compute_due_date
+    from shared.config.settings import load_engine_config
+    from shared.exceptions import ValidationError
+    from shared.models.enums import InspectionResult
+    from shared.models.inputs import InspectionEventInput
+
+    try:
+        compute_due_date(date(9999, 12, 25), 15)
+    except ValidationError as exc:
+        assert exc.code == "DATE_OVERFLOW"
+    else:
+        raise AssertionError("Expected ValidationError for due-date overflow")
+
+    cfg = load_engine_config()
+    try:
+        evaluate_inspection_outcome(
+            commissioning_date=date(9999, 12, 1),
+            base_subsidy_rs=Decimal("30000.00"),
+            inspection=InspectionEventInput(
+                "C-OVF",
+                "INS-OVF",
+                date(9999, 12, 20),
+                InspectionResult.PASS,
+            ),
+            was_previously_lapsed=False,
+            config=cfg,
+        )
+    except ValidationError as exc:
+        assert exc.code == "DATE_OVERFLOW"
+    else:
+        raise AssertionError("Expected ValidationError for disbursement-date overflow")

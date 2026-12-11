@@ -138,7 +138,7 @@
 ### [DL-15] Validation Suite, Pre-Connection & Non-Positive Payment Hardening
 - **Decision:** Enforce pre-connection billing period/date guards (`ChronologyError` in Module 1), reject non-positive (`<= 0`) payment amounts (`NON_POSITIVE_PAYMENT` in Module 2), guard invalid parser string/int/BOM/file inputs, and maintain comprehensive validation coverage across all `BR-01`–`BR-12` rules, 8 edge cases, and 15-consumer/180-reading batches inside `tests/validation/`.
 - **Date:** 2026-12-10
-- **Status:** Finalized & Verified (`118/118` Pytest Passing)
+- **Status:** Finalized & Verified (`122/122` Pytest Passing)
 - **Team Approval Status:** **Approved by Team**
 
 ---
